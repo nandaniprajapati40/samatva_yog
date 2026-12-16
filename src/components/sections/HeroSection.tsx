@@ -79,7 +79,7 @@ export function HeroSection() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
   const [chapterIndex, setChapterIndex] = useState(0);
-  const [isBackgroundAwakened, setIsBackgroundAwakened] = useState(false);
+  const [isBackgroundAwakened, setIsBackgroundAwakened] = useState(!isMotionPaused);
   const [playRetryKey, setPlayRetryKey] = useState(0);
   const [isPlaying, setIsPlaying] = useState(!isMotionPaused);
   const [isMuted, setIsMuted] = useState(true);
@@ -107,6 +107,10 @@ export function HeroSection() {
       }
     }
   };
+
+  useEffect(() => {
+    setIsBackgroundAwakened(!isMotionPaused);
+  }, [isMotionPaused]);
 
   // Subtle unhurried chapter progression unless motion is paused
   useEffect(() => {
@@ -188,7 +192,7 @@ export function HeroSection() {
       {/* Directional dark-indigo scrim keeping left-column copy crisp while 3D motion shines */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191C2E]/90 via-[#191C2E]/60 to-[#191C2E]/30"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191C2E]/85 via-[#191C2E]/40 to-[#191C2E]/10"
       />
       <div
         aria-hidden="true"

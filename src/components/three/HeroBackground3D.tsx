@@ -16,8 +16,8 @@ export interface HeroBackground3DProps {
 }
 
 /**
- * Full-bleed Hero background that rests on the active yoga photograph and awakens into
- * a live 3D WebGL video + curved depth stage when the user touches or interacts with the Hero.
+ * Full-bleed Hero background that auto-awakens into a live 3D WebGL video + curved
+ * depth stage when motion is enabled, falling back cleanly when paused or WebGL is unavailable.
  */
 export function HeroBackground3D({
   imageSrc,

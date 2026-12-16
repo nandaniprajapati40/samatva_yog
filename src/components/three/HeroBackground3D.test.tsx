@@ -2,10 +2,10 @@ import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { MotionProvider } from '../../context/MotionContext';
+import { MotionProvider, useMotionPreferences } from '../../context/MotionContext';
 import { MEDIA_ASSETS } from '../../data/samatvaData';
 import { HeroBackground3D } from './HeroBackground3D';
-import { computeAwakenedVideoOpacityTarget } from './HeroBackground3DWebGL';
+import { computeAwakenedVideoOpacityTarget, computeHeroStageMotion } from './HeroBackground3DWebGL';
 import { HeroSection } from '../sections/HeroSection';
 
 function Harness({
@@ -187,10 +187,38 @@ describe('HeroBackground3D', () => {
     expect(computeAwakenedVideoOpacityTarget(true, { paused: false, readyState: 1 })).toBe(0);
     expect(computeAwakenedVideoOpacityTarget(true, { paused: false, readyState: 2 })).toBe(1);
   });
+
+  it('computes continuous autonomous 3D camera and floating panel motion even at neutral pointer', () => {
+    const t0 = computeHeroStageMotion(0, { x: 0, y: 0 }, 1);
+    const t1 = computeHeroStageMotion(1.8, { x: 0, y: 0 }, 1);
+    expect(t0.cameraX).not.toBeCloseTo(t1.cameraX, 3);
+    expect(t0.stageRotY).not.toBeCloseTo(t1.stageRotY, 3);
+    expect(t0.panelRightZ).not.toBeCloseTo(t1.panelRightZ, 3);
+
+    const pNeutral = computeHeroStageMotion(0.5, { x: 0, y: 0 }, 1);
+    const pRight = computeHeroStageMotion(0.5, { x: 1, y: 0.5 }, 1);
+    const pOverClamped = computeHeroStageMotion(0.5, { x: 5, y: 5 }, 1);
+    const pClampedEdge = computeHeroStageMotion(0.5, { x: 1, y: 1 }, 1);
+    expect(pRight.cameraX).not.toBeCloseTo(pNeutral.cameraX, 3);
+    expect(pOverClamped.cameraX).toBeCloseTo(pClampedEdge.cameraX, 6);
+    expect(pOverClamped.cameraY).toBeCloseTo(pClampedEdge.cameraY, 6);
+  });
 });
 
+function MotionToggleHarness() {
+  const { isMotionPaused, toggleMotion } = useMotionPreferences();
+  return (
+    <>
+      <button type="button" data-testid="toggle-motion" onClick={toggleMotion}>
+        {isMotionPaused ? 'Resume motion' : 'Pause motion'}
+      </button>
+      <HeroSection />
+    </>
+  );
+}
+
 describe('HeroSection 3D background integration', () => {
-  it('awakens the full-screen 3D background video on touch/pointer interaction and syncs chapter changes', async () => {
+  it('auto-awakens HeroSection 3D background video on mount when motion is active and retries on gesture', async () => {
     const playMock = vi.fn().mockResolvedValue(undefined);
     const pauseMock = vi.fn();
     Object.defineProperty(HTMLMediaElement.prototype, 'play', { configurable: true, value: playMock });
@@ -205,14 +233,18 @@ describe('HeroSection 3D background integration', () => {
     );
 
     const stage = screen.getByTestId('hero-background-3d');
-    expect(stage).toHaveAttribute('data-awakened', 'false');
+    expect(stage).toHaveAttribute('data-awakened', 'true');
     expect(stage.className).toContain('pointer-events-none');
+    await waitFor(() => expect(playMock).toHaveBeenCalled());
 
-    // Verify Tailwind directional readability scrim uses valid opacity scale classes
+    // Verify Tailwind directional readability scrim uses lighter right/center opacity classes
     const scrim = container.querySelector('.bg-gradient-to-r');
     expect(scrim).toBeTruthy();
-    expect(scrim?.className).toContain('via-[#191C2E]/60');
-    expect(scrim?.className).toContain('to-[#191C2E]/30');
+    expect(scrim?.className).toContain('from-[#191C2E]/85');
+    expect(scrim?.className).toContain('via-[#191C2E]/40');
+    expect(scrim?.className).toContain('to-[#191C2E]/10');
+
+    playMock.mockClear();
 
     const section = container.querySelector('section') as HTMLElement;
     const touchEvent = new Event('touchstart', { bubbles: true, cancelable: true });
@@ -221,10 +253,9 @@ describe('HeroSection 3D background integration', () => {
       section.dispatchEvent(touchEvent);
     });
     expect(touchEvent.defaultPrevented).toBe(false);
-
-    expect(stage).toHaveAttribute('data-awakened', 'true');
     await waitFor(() => expect(playMock).toHaveBeenCalled());
 
+    playMock.mockClear();
     fireEvent.click(screen.getByRole('button', { name: /03 · Vrksasana/i }));
     expect(container.querySelector('img')).toHaveAttribute('src', MEDIA_ASSETS.gallery[3].src);
     const videos = Array.from(container.querySelectorAll('video'));
@@ -233,10 +264,15 @@ describe('HeroSection 3D background integration', () => {
       expect(v).toHaveAttribute('src', MEDIA_ASSETS.videos[2].src);
       expect(v).toHaveAttribute('poster', MEDIA_ASSETS.gallery[3].src);
     });
+    await waitFor(() => expect(playMock).toHaveBeenCalled());
   });
 
-  it('retries background video playback on pointerDown after an initial hover autoplay rejection', async () => {
-    const playMock = vi.fn().mockResolvedValue(undefined);
+  it('retries background video playback on pointerDown after an initial mount autoplay rejection', async () => {
+    const playMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('NotAllowedError'))
+      .mockRejectedValueOnce(new Error('NotAllowedError'))
+      .mockResolvedValue(undefined);
     const pauseMock = vi.fn();
     Object.defineProperty(HTMLMediaElement.prototype, 'play', { configurable: true, value: playMock });
     Object.defineProperty(HTMLMediaElement.prototype, 'pause', { configurable: true, value: pauseMock });
@@ -249,17 +285,39 @@ describe('HeroSection 3D background integration', () => {
       </MemoryRouter>
     );
 
-    // Isolate background awaken calls from the foreground card's mount autoplay
+    await waitFor(() => expect(playMock).toHaveBeenCalledTimes(2));
     playMock.mockClear();
-    playMock.mockRejectedValueOnce(new Error('NotAllowedError')).mockResolvedValue(undefined);
 
     const section = container.querySelector('section') as HTMLElement;
-    fireEvent.pointerMove(section, { clientX: 120, clientY: 140 });
-    await waitFor(() => expect(playMock).toHaveBeenCalledTimes(1));
-
-    // Subsequent explicit gesture retries play() because background video is still paused
     fireEvent.pointerDown(section, { clientX: 150, clientY: 160 });
-    await waitFor(() => expect(playMock.mock.calls.length).toBeGreaterThanOrEqual(2));
+    await waitFor(() => expect(playMock).toHaveBeenCalledTimes(1));
+  });
+
+  it('syncs HeroSection 3D background awakening dynamically when MotionProvider pause is toggled', async () => {
+    const playMock = vi.fn().mockResolvedValue(undefined);
+    const pauseMock = vi.fn();
+    Object.defineProperty(HTMLMediaElement.prototype, 'play', { configurable: true, value: playMock });
+    Object.defineProperty(HTMLMediaElement.prototype, 'pause', { configurable: true, value: pauseMock });
+
+    render(
+      <MemoryRouter>
+        <MotionProvider initialPaused={false}>
+          <MotionToggleHarness />
+        </MotionProvider>
+      </MemoryRouter>
+    );
+
+    const stage = screen.getByTestId('hero-background-3d');
+    expect(stage).toHaveAttribute('data-awakened', 'true');
+
+    fireEvent.click(screen.getByTestId('toggle-motion'));
+    expect(stage).toHaveAttribute('data-awakened', 'false');
+    await waitFor(() => expect(pauseMock).toHaveBeenCalled());
+
+    playMock.mockClear();
+    fireEvent.click(screen.getByTestId('toggle-motion'));
+    expect(stage).toHaveAttribute('data-awakened', 'true');
+    await waitFor(() => expect(playMock).toHaveBeenCalled());
   });
 
   it('does not awaken 3D background on touch when motion is paused', () => {

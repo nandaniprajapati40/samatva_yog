@@ -29,6 +29,68 @@ export function computeAwakenedVideoOpacityTarget(
   return 1;
 }
 
+export interface HeroStageMotion {
+  cameraX: number;
+  cameraY: number;
+  cameraZ: number;
+  stageRotX: number;
+  stageRotY: number;
+  panelLeftZ: number;
+  panelRightZ: number;
+}
+
+/**
+ * Computes continuous autonomous 3D camera orbital drift, stage rotation, and
+ * staggered floating panel Z-depths blended with clamped pointer parallax.
+ */
+export function computeHeroStageMotion(
+  time: number,
+  pointer: { x: number; y: number },
+  blend: number
+): HeroStageMotion {
+  const px = THREE.MathUtils.clamp(pointer.x, -1, 1);
+  const py = THREE.MathUtils.clamp(pointer.y, -1, 1);
+  const b = THREE.MathUtils.clamp(blend, 0, 1);
+
+  const driftX = Math.sin(time * 0.42) * (0.28 + b * 0.14);
+  const driftY = Math.cos(time * 0.34) * (0.16 + b * 0.08) + Math.sin(time * 0.84) * 0.05;
+  const driftZ = Math.sin(time * 0.28) * 0.14;
+
+  return {
+    cameraX: driftX + px * 0.58,
+    cameraY: driftY + py * 0.38,
+    cameraZ: 4.65 - b * 0.34 + driftZ,
+    stageRotX: Math.cos(time * 0.27) * (0.03 + b * 0.02) - py * (0.065 + b * 0.045),
+    stageRotY: Math.sin(time * 0.31) * (0.045 + b * 0.03) + px * (0.09 + b * 0.06),
+    panelLeftZ: 0.22 + Math.cos(time * 0.48 + 1.1) * 0.12 + b * 0.14,
+    panelRightZ: 0.42 + Math.sin(time * 0.55) * 0.14 + b * 0.18,
+  };
+}
+
+function createPanelRimGeometry(width: number, height: number, borderWidth: number) {
+  const outerW = width / 2 + borderWidth;
+  const outerH = height / 2 + borderWidth;
+  const innerW = width / 2;
+  const innerH = height / 2;
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-outerW, -outerH);
+  shape.lineTo(outerW, -outerH);
+  shape.lineTo(outerW, outerH);
+  shape.lineTo(-outerW, outerH);
+  shape.closePath();
+
+  const hole = new THREE.Path();
+  hole.moveTo(-innerW, -innerH);
+  hole.lineTo(-innerW, innerH);
+  hole.lineTo(innerW, innerH);
+  hole.lineTo(innerW, -innerH);
+  hole.closePath();
+  shape.holes.push(hole);
+
+  return new THREE.ShapeGeometry(shape);
+}
+
 const SEGMENTS_X = 28;
 const SEGMENTS_Y = 20;
 
@@ -42,6 +104,12 @@ function HeroBackdropStage({
   const groupRef = useRef<THREE.Group>(null);
   const photoMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const videoMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const rightPanelRef = useRef<THREE.Group>(null);
+  const leftPanelRef = useRef<THREE.Group>(null);
+  const rightPanelMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const leftPanelMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const rightRimMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const leftRimMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const outerRingRef = useRef<THREE.Mesh>(null);
   const innerRingRef = useRef<THREE.Mesh>(null);
 
@@ -89,6 +157,23 @@ function HeroBackdropStage({
     };
   }, [geometry]);
 
+  const panelGeometries = useMemo(() => {
+    const rightGeo = new THREE.PlaneGeometry(1.38, 1.84);
+    const rightRimGeo = createPanelRimGeometry(1.38, 1.84, 0.024);
+    const leftGeo = new THREE.PlaneGeometry(1.16, 1.54);
+    const leftRimGeo = createPanelRimGeometry(1.16, 1.54, 0.02);
+    return { rightGeo, rightRimGeo, leftGeo, leftRimGeo };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      panelGeometries.rightGeo.dispose();
+      panelGeometries.rightRimGeo.dispose();
+      panelGeometries.leftGeo.dispose();
+      panelGeometries.leftRimGeo.dispose();
+    };
+  }, [panelGeometries]);
+
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.08);
     const t = state.clock.getElapsedTime();
@@ -108,14 +193,28 @@ function HeroBackdropStage({
     if (photoMatRef.current) {
       photoMatRef.current.opacity = 1 - blend * 0.25;
     }
+    if (rightPanelMatRef.current) {
+      rightPanelMatRef.current.opacity = blend * 0.85;
+    }
+    if (leftPanelMatRef.current) {
+      leftPanelMatRef.current.opacity = blend * 0.55;
+    }
+    if (rightRimMatRef.current) {
+      rightRimMatRef.current.opacity = blend * 0.72;
+    }
+    if (leftRimMatRef.current) {
+      leftRimMatRef.current.opacity = blend * 0.55;
+    }
 
-    // 3D camera parallax following touch/pointer movement
+    // Continuous autonomous 3D camera orbital drift + pointer/touch parallax
     const px = smoothPointerRef.current.x;
     const py = smoothPointerRef.current.y;
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, px * 0.55, dt * 3.8);
-    camera.position.y = THREE.MathUtils.lerp(camera.position.y, py * 0.36, dt * 3.8);
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, 4.65 - blend * 0.28, dt * 3.2);
-    camera.lookAt(px * 0.16, py * 0.1, 0);
+    const motion = computeHeroStageMotion(t, { x: px, y: py }, blend);
+
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, motion.cameraX, dt * 3.8);
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, motion.cameraY, dt * 3.8);
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, motion.cameraZ, dt * 3.2);
+    camera.lookAt(px * 0.16 + Math.sin(t * 0.3) * 0.08, py * 0.1 + Math.cos(t * 0.26) * 0.05, 0);
 
     // Subtle 3D stage tilt & breathing zoom
     if (groupRef.current) {
@@ -123,17 +222,33 @@ function HeroBackdropStage({
       groupRef.current.scale.setScalar(breathScale);
       groupRef.current.rotation.y = THREE.MathUtils.lerp(
         groupRef.current.rotation.y,
-        px * (0.08 + blend * 0.06),
+        motion.stageRotY,
         dt * 4
       );
       groupRef.current.rotation.x = THREE.MathUtils.lerp(
         groupRef.current.rotation.x,
-        -py * (0.06 + blend * 0.045),
+        motion.stageRotX,
         dt * 4
       );
     }
 
-    // Gentle concave theater curve + interactive 3D pointer/touch wave displacement
+    // Floating 3D angled video accent planes
+    if (rightPanelRef.current) {
+      rightPanelRef.current.position.z = motion.panelRightZ;
+      rightPanelRef.current.position.y = 0.25 + Math.sin(t * 0.62) * 0.08;
+      rightPanelRef.current.rotation.y = -0.34 + Math.sin(t * 0.45) * 0.08 + px * 0.14;
+      rightPanelRef.current.rotation.x = 0.08 + Math.cos(t * 0.38) * 0.05 - py * 0.1;
+      rightPanelRef.current.rotation.z = 0.035 + Math.sin(t * 0.32) * 0.025;
+    }
+    if (leftPanelRef.current) {
+      leftPanelRef.current.position.z = motion.panelLeftZ;
+      leftPanelRef.current.position.y = -0.35 + Math.cos(t * 0.54) * 0.07;
+      leftPanelRef.current.rotation.y = 0.38 + Math.cos(t * 0.41) * 0.07 + px * 0.12;
+      leftPanelRef.current.rotation.x = -0.07 + Math.sin(t * 0.36) * 0.045 - py * 0.08;
+      leftPanelRef.current.rotation.z = -0.03 + Math.cos(t * 0.29) * 0.02;
+    }
+
+    // Deepened concave theater curve + multi-frequency Z-wave undulation
     const posAttr = geometry.attributes.position as THREE.BufferAttribute;
     const pointerWorldX = px * (planeWidth * 0.35);
     const pointerWorldY = py * (planeHeight * 0.35);
@@ -145,7 +260,7 @@ function HeroBackdropStage({
 
       const normX = x / (planeWidth * 0.5);
       const normY = y / (planeHeight * 0.5);
-      const concaveCurve = (normX * normX + normY * normY) * 0.16;
+      const concaveCurve = normX * normX * 0.34 + normY * normY * 0.18;
 
       const dx = x - pointerWorldX;
       const dy = y - pointerWorldY;
@@ -155,8 +270,9 @@ function HeroBackdropStage({
         Math.exp(-dist * 0.38) *
         (0.06 + blend * 0.14);
 
-      const breathWave = Math.sin(normX * 1.8 + t * 0.7) * Math.cos(normY * 1.4 + t * 0.55) * 0.045;
-      posAttr.setZ(i, concaveCurve + ripple + breathWave);
+      const primaryWave = Math.sin(normX * 2.1 + t * 0.72) * Math.cos(normY * 1.5 + t * 0.56) * 0.065;
+      const secondaryWave = Math.cos(normX * 3.4 - t * 0.48 + normY * 1.9) * (0.025 + blend * 0.02);
+      posAttr.setZ(i, concaveCurve + ripple + primaryWave + secondaryWave);
     }
     posAttr.needsUpdate = true;
 
@@ -182,14 +298,16 @@ function HeroBackdropStage({
         <mesh geometry={geometry} position={[0, 0, -0.22]}>
           {photoTexture ? (
             <meshBasicMaterial
+              key="photo-textured"
               ref={photoMatRef}
               map={photoTexture}
+              color="#ffffff"
               transparent
               opacity={1}
               toneMapped={false}
             />
           ) : (
-            <meshBasicMaterial ref={photoMatRef} color="#191C2E" transparent opacity={1} />
+            <meshBasicMaterial key="photo-solid" ref={photoMatRef} color="#191C2E" transparent opacity={1} />
           )}
         </mesh>
 
@@ -197,15 +315,74 @@ function HeroBackdropStage({
         <mesh geometry={geometry} position={[0, 0, -0.18]}>
           {videoTexture ? (
             <meshBasicMaterial
+              key="video-textured"
               ref={videoMatRef}
               map={videoTexture}
+              color="#ffffff"
               transparent
               opacity={0}
               toneMapped={false}
             />
           ) : (
-            <meshBasicMaterial ref={videoMatRef} color="#191C2E" transparent opacity={0} />
+            <meshBasicMaterial key="video-solid" ref={videoMatRef} color="#191C2E" transparent opacity={0} />
           )}
+        </mesh>
+      </group>
+
+      {/* Depth-layered Floating 3D Angled Video Accent Planes */}
+      <group ref={rightPanelRef} position={[1.95, 0.25, 0.42]} rotation={[0.08, -0.34, 0.035]}>
+        <mesh geometry={panelGeometries.rightGeo}>
+          {videoTexture ? (
+            <meshBasicMaterial
+              key="right-panel-textured"
+              ref={rightPanelMatRef}
+              map={videoTexture}
+              color="#ffffff"
+              transparent
+              opacity={0}
+              toneMapped={false}
+              side={THREE.DoubleSide}
+            />
+          ) : (
+            <meshBasicMaterial key="right-panel-solid" ref={rightPanelMatRef} color="#191C2E" transparent opacity={0} />
+          )}
+        </mesh>
+        <mesh geometry={panelGeometries.rightRimGeo} position={[0, 0, 0.006]}>
+          <meshBasicMaterial
+            ref={rightRimMatRef}
+            color="#C4775B"
+            transparent
+            opacity={0}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      </group>
+
+      <group ref={leftPanelRef} position={[-1.95, -0.35, 0.22]} rotation={[-0.07, 0.38, -0.03]}>
+        <mesh geometry={panelGeometries.leftGeo}>
+          {videoTexture ? (
+            <meshBasicMaterial
+              key="left-panel-textured"
+              ref={leftPanelMatRef}
+              map={videoTexture}
+              color="#ffffff"
+              transparent
+              opacity={0}
+              toneMapped={false}
+              side={THREE.DoubleSide}
+            />
+          ) : (
+            <meshBasicMaterial key="left-panel-solid" ref={leftPanelMatRef} color="#191C2E" transparent opacity={0} />
+          )}
+        </mesh>
+        <mesh geometry={panelGeometries.leftRimGeo} position={[0, 0, 0.006]}>
+          <meshBasicMaterial
+            ref={leftRimMatRef}
+            color="#A9B4A0"
+            transparent
+            opacity={0}
+            side={THREE.DoubleSide}
+          />
         </mesh>
       </group>
 
