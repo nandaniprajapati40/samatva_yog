@@ -2,10 +2,21 @@ import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import * as THREE from 'three';
 import { MotionProvider, useMotionPreferences } from '../../context/MotionContext';
 import { MEDIA_ASSETS } from '../../data/samatvaData';
 import { HeroBackground3D } from './HeroBackground3D';
-import { computeAwakenedVideoOpacityTarget, computeHeroStageMotion } from './HeroBackground3DWebGL';
+import {
+  HERO_BACKDROP_GROUP_Z,
+  HERO_PANEL_LEFT,
+  HERO_PANEL_RIGHT,
+  HERO_VIDEO_SURFACE_Z,
+  computeAwakenedVideoOpacityTarget,
+  computeBackdropVertexZ,
+  computeHeroPanelTransforms,
+  computeHeroStageMotion,
+} from './HeroBackground3DWebGL';
+import { applyCoverTextureFit } from './media3DPrimitives';
 import { HeroSection } from '../sections/HeroSection';
 
 function Harness({
@@ -202,6 +213,100 @@ describe('HeroBackground3D', () => {
     expect(pRight.cameraX).not.toBeCloseTo(pNeutral.cameraX, 3);
     expect(pOverClamped.cameraX).toBeCloseTo(pClampedEdge.cameraX, 6);
     expect(pOverClamped.cameraY).toBeCloseTo(pClampedEdge.cameraY, 6);
+  });
+
+  it('maintains positive Z-clearance between floating 3D panels and curved backdrop across extreme motion bounds', () => {
+    const times = [0, 0.7, 1.8, 3.3, 6.2, 11.4, 19.7];
+    const pointers = [
+      { x: 0, y: 0 },
+      { x: -1, y: -1 },
+      { x: 1, y: 1 },
+      { x: -1, y: 1 },
+      { x: 1, y: -1 },
+    ];
+    const blends = [0, 0.5, 1];
+    const viewports = [
+      { planeWidth: 8.4, planeHeight: 4.7 },
+      { planeWidth: 5.2, planeHeight: 3.8 },
+    ];
+
+    for (const vp of viewports) {
+      for (const time of times) {
+        for (const pointer of pointers) {
+          for (const blend of blends) {
+            const motion = computeHeroStageMotion(time, pointer, blend);
+            const panels = computeHeroPanelTransforms(time, pointer, blend);
+            const breathScale = 1 + Math.sin(time * ((Math.PI * 2) / 10)) * 0.018 + blend * 0.03;
+            const groupEuler = new THREE.Euler(motion.stageRotX, motion.stageRotY, 0);
+            const pointerWorldX = pointer.x * (vp.planeWidth * 0.35);
+            const pointerWorldY = pointer.y * (vp.planeHeight * 0.35);
+
+            // Sample worst-case backdrop Z across the span covered by the floating panels
+            let maxBackdropZAtPanels = -Infinity;
+            for (let ix = -14; ix <= 14; ix += 1) {
+              for (let iy = -10; iy <= 10; iy += 1) {
+                const bx = (ix / 14) * (vp.planeWidth * 0.5);
+                const by = (iy / 10) * (vp.planeHeight * 0.5);
+                const normX = bx / (vp.planeWidth * 0.5);
+                const normY = by / (vp.planeHeight * 0.5);
+                const localZ =
+                  HERO_VIDEO_SURFACE_Z +
+                  computeBackdropVertexZ(normX, normY, bx - pointerWorldX, by - pointerWorldY, time, blend);
+                const worldPt = new THREE.Vector3(bx, by, localZ)
+                  .multiplyScalar(breathScale)
+                  .applyEuler(groupEuler);
+                worldPt.z += HERO_BACKDROP_GROUP_Z;
+                if (Math.abs(worldPt.x) <= 2.75 && Math.abs(worldPt.y) <= 1.45) {
+                  maxBackdropZAtPanels = Math.max(maxBackdropZAtPanels, worldPt.z);
+                }
+              }
+            }
+
+            const panelConfigs = [
+              { spec: HERO_PANEL_RIGHT, transform: panels.right },
+              { spec: HERO_PANEL_LEFT, transform: panels.left },
+            ];
+
+            for (const { spec, transform } of panelConfigs) {
+              const euler = new THREE.Euler(...transform.rotation);
+              const hw = spec.width / 2;
+              const hh = spec.height / 2;
+              const corners = [
+                new THREE.Vector3(-hw, -hh, 0),
+                new THREE.Vector3(hw, -hh, 0),
+                new THREE.Vector3(-hw, hh, 0),
+                new THREE.Vector3(hw, hh, 0),
+              ];
+              for (const corner of corners) {
+                corner.applyEuler(euler);
+                corner.x += transform.position[0];
+                corner.y += transform.position[1];
+                corner.z += transform.position[2];
+                expect(corner.z).toBeGreaterThan(maxBackdropZAtPanels + 0.08);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('fits floating 3D portrait video panels at exact 3:4 aspect parity without vertical stretching', () => {
+    const rightAspect = HERO_PANEL_RIGHT.width / HERO_PANEL_RIGHT.height;
+    const leftAspect = HERO_PANEL_LEFT.width / HERO_PANEL_LEFT.height;
+    expect(rightAspect).toBeCloseTo(0.75, 4);
+    expect(leftAspect).toBeCloseTo(rightAspect, 4);
+
+    for (const [videoW, videoH] of [
+      [1920, 1080],
+      [720, 1280],
+    ]) {
+      const tex = new THREE.Texture();
+      applyCoverTextureFit(tex, videoW, videoH, HERO_PANEL_RIGHT.width, HERO_PANEL_RIGHT.height, 'center');
+      const displayedAspect = (tex.repeat.x * videoW) / (tex.repeat.y * videoH);
+      expect(displayedAspect).toBeCloseTo(rightAspect, 4);
+      tex.dispose();
+    }
   });
 });
 

@@ -29,6 +29,24 @@ export function computeAwakenedVideoOpacityTarget(
   return 1;
 }
 
+export const HERO_BACKDROP_GROUP_Z = -1.15;
+export const HERO_PHOTO_SURFACE_Z = -0.22;
+export const HERO_VIDEO_SURFACE_Z = -0.18;
+
+export const HERO_PANEL_RIGHT = {
+  x: 1.95,
+  y: 0.25,
+  width: 1.38,
+  height: 1.84,
+} as const;
+
+export const HERO_PANEL_LEFT = {
+  x: -1.95,
+  y: -0.35,
+  width: 1.155,
+  height: 1.54,
+} as const;
+
 export interface HeroStageMotion {
   cameraX: number;
   cameraY: number;
@@ -62,9 +80,69 @@ export function computeHeroStageMotion(
     cameraZ: 4.65 - b * 0.34 + driftZ,
     stageRotX: Math.cos(time * 0.27) * (0.03 + b * 0.02) - py * (0.065 + b * 0.045),
     stageRotY: Math.sin(time * 0.31) * (0.045 + b * 0.03) + px * (0.09 + b * 0.06),
-    panelLeftZ: 0.22 + Math.cos(time * 0.48 + 1.1) * 0.12 + b * 0.14,
-    panelRightZ: 0.42 + Math.sin(time * 0.55) * 0.14 + b * 0.18,
+    panelLeftZ: 0.46 + Math.cos(time * 0.48 + 1.1) * 0.1 + b * 0.14,
+    panelRightZ: 0.64 + Math.sin(time * 0.55) * 0.12 + b * 0.16,
   };
+}
+
+export interface HeroPanelTransform {
+  position: [number, number, number];
+  rotation: [number, number, number];
+}
+
+/**
+ * Computes world-space position and Euler rotation for the left and right floating 3D video panels.
+ */
+export function computeHeroPanelTransforms(
+  time: number,
+  pointer: { x: number; y: number },
+  blend: number
+): { right: HeroPanelTransform; left: HeroPanelTransform } {
+  const px = THREE.MathUtils.clamp(pointer.x, -1, 1);
+  const py = THREE.MathUtils.clamp(pointer.y, -1, 1);
+  const motion = computeHeroStageMotion(time, { x: px, y: py }, blend);
+
+  return {
+    right: {
+      position: [HERO_PANEL_RIGHT.x, HERO_PANEL_RIGHT.y + Math.sin(time * 0.62) * 0.08, motion.panelRightZ],
+      rotation: [
+        0.08 + Math.cos(time * 0.38) * 0.05 - py * 0.1,
+        -0.34 + Math.sin(time * 0.45) * 0.08 + px * 0.14,
+        0.035 + Math.sin(time * 0.32) * 0.025,
+      ],
+    },
+    left: {
+      position: [HERO_PANEL_LEFT.x, HERO_PANEL_LEFT.y + Math.cos(time * 0.54) * 0.07, motion.panelLeftZ],
+      rotation: [
+        -0.07 + Math.sin(time * 0.36) * 0.045 - py * 0.08,
+        0.38 + Math.cos(time * 0.41) * 0.07 + px * 0.12,
+        -0.03 + Math.cos(time * 0.29) * 0.02,
+      ],
+    },
+  };
+}
+
+/**
+ * Computes local Z displacement for a vertex on the curved panoramic backdrop surface.
+ */
+export function computeBackdropVertexZ(
+  normX: number,
+  normY: number,
+  dx: number,
+  dy: number,
+  time: number,
+  blend: number
+): number {
+  const b = THREE.MathUtils.clamp(blend, 0, 1);
+  const concaveCurve = normX * normX * 0.34 + normY * normY * 0.18;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  const ripple =
+    Math.sin(dist * 2.1 - time * (1.8 + b * 1.4)) *
+    Math.exp(-dist * 0.38) *
+    (0.06 + b * 0.14);
+  const primaryWave = Math.sin(normX * 2.1 + time * 0.72) * Math.cos(normY * 1.5 + time * 0.56) * 0.065;
+  const secondaryWave = Math.cos(normX * 3.4 - time * 0.48 + normY * 1.9) * (0.025 + b * 0.02);
+  return concaveCurve + ripple + primaryWave + secondaryWave;
 }
 
 function createPanelRimGeometry(width: number, height: number, borderWidth: number) {
@@ -116,11 +194,16 @@ function HeroBackdropStage({
   const smoothPointerRef = useRef(new THREE.Vector2(0, 0));
   const awakenBlendRef = useRef(0);
 
-  const planeWidth = Math.max(viewport.width * 1.24, 4);
-  const planeHeight = Math.max(viewport.height * 1.24, 3);
+  const planeWidth = Math.max(viewport.width * 1.38, 5.2);
+  const planeHeight = Math.max(viewport.height * 1.38, 3.8);
 
   const photoTexture = useCoverImageTexture(imageSrc, planeWidth, planeHeight, 'center');
   const videoTexture = useCoverVideoTexture(videoEl, planeWidth, planeHeight);
+  const panelVideoTexture = useCoverVideoTexture(
+    videoEl,
+    HERO_PANEL_RIGHT.width,
+    HERO_PANEL_RIGHT.height
+  );
 
   // Re-sync cover fit if viewport aspect shifts noticeably
   useEffect(() => {
@@ -140,7 +223,17 @@ function HeroBackdropStage({
         'center'
       );
     }
-  }, [photoTexture, videoTexture, videoEl, planeWidth, planeHeight]);
+    if (panelVideoTexture && videoEl?.videoWidth && videoEl?.videoHeight) {
+      applyCoverTextureFit(
+        panelVideoTexture,
+        videoEl.videoWidth,
+        videoEl.videoHeight,
+        HERO_PANEL_RIGHT.width,
+        HERO_PANEL_RIGHT.height,
+        'center'
+      );
+    }
+  }, [photoTexture, videoTexture, panelVideoTexture, videoEl, planeWidth, planeHeight]);
 
   // Subdivided geometry with stored rest coordinates for deterministic 3D wave displacement
   const { geometry, basePositions } = useMemo(() => {
@@ -158,10 +251,10 @@ function HeroBackdropStage({
   }, [geometry]);
 
   const panelGeometries = useMemo(() => {
-    const rightGeo = new THREE.PlaneGeometry(1.38, 1.84);
-    const rightRimGeo = createPanelRimGeometry(1.38, 1.84, 0.024);
-    const leftGeo = new THREE.PlaneGeometry(1.16, 1.54);
-    const leftRimGeo = createPanelRimGeometry(1.16, 1.54, 0.02);
+    const rightGeo = new THREE.PlaneGeometry(HERO_PANEL_RIGHT.width, HERO_PANEL_RIGHT.height);
+    const rightRimGeo = createPanelRimGeometry(HERO_PANEL_RIGHT.width, HERO_PANEL_RIGHT.height, 0.024);
+    const leftGeo = new THREE.PlaneGeometry(HERO_PANEL_LEFT.width, HERO_PANEL_LEFT.height);
+    const leftRimGeo = createPanelRimGeometry(HERO_PANEL_LEFT.width, HERO_PANEL_LEFT.height, 0.02);
     return { rightGeo, rightRimGeo, leftGeo, leftRimGeo };
   }, []);
 
@@ -233,19 +326,14 @@ function HeroBackdropStage({
     }
 
     // Floating 3D angled video accent planes
+    const panels = computeHeroPanelTransforms(t, { x: px, y: py }, blend);
     if (rightPanelRef.current) {
-      rightPanelRef.current.position.z = motion.panelRightZ;
-      rightPanelRef.current.position.y = 0.25 + Math.sin(t * 0.62) * 0.08;
-      rightPanelRef.current.rotation.y = -0.34 + Math.sin(t * 0.45) * 0.08 + px * 0.14;
-      rightPanelRef.current.rotation.x = 0.08 + Math.cos(t * 0.38) * 0.05 - py * 0.1;
-      rightPanelRef.current.rotation.z = 0.035 + Math.sin(t * 0.32) * 0.025;
+      rightPanelRef.current.position.set(...panels.right.position);
+      rightPanelRef.current.rotation.set(...panels.right.rotation);
     }
     if (leftPanelRef.current) {
-      leftPanelRef.current.position.z = motion.panelLeftZ;
-      leftPanelRef.current.position.y = -0.35 + Math.cos(t * 0.54) * 0.07;
-      leftPanelRef.current.rotation.y = 0.38 + Math.cos(t * 0.41) * 0.07 + px * 0.12;
-      leftPanelRef.current.rotation.x = -0.07 + Math.sin(t * 0.36) * 0.045 - py * 0.08;
-      leftPanelRef.current.rotation.z = -0.03 + Math.cos(t * 0.29) * 0.02;
+      leftPanelRef.current.position.set(...panels.left.position);
+      leftPanelRef.current.rotation.set(...panels.left.rotation);
     }
 
     // Deepened concave theater curve + multi-frequency Z-wave undulation
@@ -260,19 +348,10 @@ function HeroBackdropStage({
 
       const normX = x / (planeWidth * 0.5);
       const normY = y / (planeHeight * 0.5);
-      const concaveCurve = normX * normX * 0.34 + normY * normY * 0.18;
-
-      const dx = x - pointerWorldX;
-      const dy = y - pointerWorldY;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      const ripple =
-        Math.sin(dist * 2.1 - t * (1.8 + blend * 1.4)) *
-        Math.exp(-dist * 0.38) *
-        (0.06 + blend * 0.14);
-
-      const primaryWave = Math.sin(normX * 2.1 + t * 0.72) * Math.cos(normY * 1.5 + t * 0.56) * 0.065;
-      const secondaryWave = Math.cos(normX * 3.4 - t * 0.48 + normY * 1.9) * (0.025 + blend * 0.02);
-      posAttr.setZ(i, concaveCurve + ripple + primaryWave + secondaryWave);
+      posAttr.setZ(
+        i,
+        computeBackdropVertexZ(normX, normY, x - pointerWorldX, y - pointerWorldY, t, blend)
+      );
     }
     posAttr.needsUpdate = true;
 
@@ -293,9 +372,9 @@ function HeroBackdropStage({
       <ambientLight intensity={1.1} color="#F5F0E7" />
       <pointLight position={[2.8, 1.8, 3.4]} intensity={0.9} color="#C4775B" />
 
-      <group ref={groupRef}>
+      <group ref={groupRef} position={[0, 0, HERO_BACKDROP_GROUP_Z]}>
         {/* Rest Photo 3D Curved Surface */}
-        <mesh geometry={geometry} position={[0, 0, -0.22]}>
+        <mesh geometry={geometry} position={[0, 0, HERO_PHOTO_SURFACE_Z]}>
           {photoTexture ? (
             <meshBasicMaterial
               key="photo-textured"
@@ -312,7 +391,7 @@ function HeroBackdropStage({
         </mesh>
 
         {/* Awakened Full-Screen Video 3D Curved Surface */}
-        <mesh geometry={geometry} position={[0, 0, -0.18]}>
+        <mesh geometry={geometry} position={[0, 0, HERO_VIDEO_SURFACE_Z]}>
           {videoTexture ? (
             <meshBasicMaterial
               key="video-textured"
@@ -329,14 +408,14 @@ function HeroBackdropStage({
         </mesh>
       </group>
 
-      {/* Depth-layered Floating 3D Angled Video Accent Planes */}
-      <group ref={rightPanelRef} position={[1.95, 0.25, 0.42]} rotation={[0.08, -0.34, 0.035]}>
+      {/* Depth-layered Floating 3D Angled Video Accent Planes (3:4 cover-fitted texture) */}
+      <group ref={rightPanelRef} position={[HERO_PANEL_RIGHT.x, HERO_PANEL_RIGHT.y, 0.64]} rotation={[0.08, -0.34, 0.035]}>
         <mesh geometry={panelGeometries.rightGeo}>
-          {videoTexture ? (
+          {panelVideoTexture ? (
             <meshBasicMaterial
               key="right-panel-textured"
               ref={rightPanelMatRef}
-              map={videoTexture}
+              map={panelVideoTexture}
               color="#ffffff"
               transparent
               opacity={0}
@@ -358,13 +437,13 @@ function HeroBackdropStage({
         </mesh>
       </group>
 
-      <group ref={leftPanelRef} position={[-1.95, -0.35, 0.22]} rotation={[-0.07, 0.38, -0.03]}>
+      <group ref={leftPanelRef} position={[HERO_PANEL_LEFT.x, HERO_PANEL_LEFT.y, 0.46]} rotation={[-0.07, 0.38, -0.03]}>
         <mesh geometry={panelGeometries.leftGeo}>
-          {videoTexture ? (
+          {panelVideoTexture ? (
             <meshBasicMaterial
               key="left-panel-textured"
               ref={leftPanelMatRef}
-              map={videoTexture}
+              map={panelVideoTexture}
               color="#ffffff"
               transparent
               opacity={0}
@@ -387,7 +466,7 @@ function HeroBackdropStage({
       </group>
 
       {/* Depth-layered 3D Prana Torus Rings */}
-      <mesh ref={outerRingRef} position={[1.45, 0.15, 0.72]} rotation={[0.4, -0.3, 0]}>
+      <mesh ref={outerRingRef} position={[1.45, 0.15, 1.05]} rotation={[0.4, -0.3, 0]}>
         <torusGeometry args={[1.95, 0.012, 16, 110]} />
         <meshStandardMaterial
           color="#C4775B"
@@ -398,7 +477,7 @@ function HeroBackdropStage({
         />
       </mesh>
 
-      <mesh ref={innerRingRef} position={[1.45, 0.15, 0.96]} rotation={[-0.35, 0.42, 0.5]}>
+      <mesh ref={innerRingRef} position={[1.45, 0.15, 1.25]} rotation={[-0.35, 0.42, 0.5]}>
         <torusGeometry args={[1.48, 0.009, 14, 96]} />
         <meshStandardMaterial
           color="#A9B4A0"
