@@ -73,6 +73,25 @@ export function VideoBackdrop3D({
     });
   }, [videoEl, playbackRate, isActive]);
 
+  useEffect(() => {
+    if (!videoEl || !isActive) return;
+
+    const retryPlayOnGesture = () => {
+      if (videoEl.paused) {
+        videoEl.play().catch(() => {
+          // Browser autoplay policy may still reject non-trusted events
+        });
+      }
+    };
+
+    window.addEventListener('pointerdown', retryPlayOnGesture, { passive: true });
+    window.addEventListener('touchstart', retryPlayOnGesture, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', retryPlayOnGesture);
+      window.removeEventListener('touchstart', retryPlayOnGesture);
+    };
+  }, [videoEl, isActive]);
+
   return (
     <div
       ref={containerRef}

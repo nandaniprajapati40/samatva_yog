@@ -31,6 +31,13 @@ function VideoBackdropStage({
   const videoTexture = useCoverVideoTexture(videoEl, planeWidth, planeHeight);
 
   useEffect(() => {
+    opacityBlendRef.current = 0;
+    if (videoMatRef.current) {
+      videoMatRef.current.opacity = 0;
+    }
+  }, [videoEl]);
+
+  useEffect(() => {
     if (videoTexture && videoEl?.videoWidth && videoEl?.videoHeight) {
       applyCoverTextureFit(
         videoTexture,
@@ -67,7 +74,10 @@ function VideoBackdropStage({
     smoothPointerRef.current.y = THREE.MathUtils.lerp(smoothPointerRef.current.y, targetPointerY, dt * 4);
 
     const targetOpacity = computeAwakenedVideoOpacityTarget(true, videoEl);
-    opacityBlendRef.current = THREE.MathUtils.lerp(opacityBlendRef.current, targetOpacity, dt * 3.5);
+    opacityBlendRef.current =
+      targetOpacity === 0
+        ? 0
+        : THREE.MathUtils.lerp(opacityBlendRef.current, targetOpacity, dt * 3.5);
     const blend = opacityBlendRef.current;
 
     if (videoMatRef.current) {
