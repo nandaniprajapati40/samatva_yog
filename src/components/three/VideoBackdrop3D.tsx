@@ -59,11 +59,12 @@ export function VideoBackdrop3D({
 
   useEffect(() => {
     if (!videoEl) return;
+    videoEl.defaultPlaybackRate = playbackRate;
     videoEl.playbackRate = playbackRate;
     videoEl.muted = true;
 
     if (!isActive) {
-      videoEl.pause();
+      if (!videoEl.paused) videoEl.pause();
       return;
     }
 

@@ -42,7 +42,9 @@ export function HeroBackground3D({
 
   useEffect(() => {
     if (!videoEl) return;
-    videoEl.playbackRate = isSlowMo ? 0.65 : 1;
+    const rate = isSlowMo ? 0.65 : 1;
+    videoEl.defaultPlaybackRate = rate;
+    videoEl.playbackRate = rate;
     videoEl.muted = true;
 
     if (!activeAwakened) {

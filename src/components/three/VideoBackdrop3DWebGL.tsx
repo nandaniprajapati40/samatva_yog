@@ -2,8 +2,12 @@ import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from 'rea
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
-import { computeAwakenedVideoOpacityTarget } from './HeroBackground3DWebGL';
-import { applyCoverTextureFit, useCoverVideoTexture } from './media3DPrimitives';
+import {
+  applyCoverTextureFit,
+  computeAwakenedVideoOpacityTarget,
+  stepVideoOpacityBlend,
+  useCoverVideoTexture,
+} from './media3DPrimitives';
 
 export interface VideoBackdrop3DWebGLProps {
   videoEl: HTMLVideoElement | null;
@@ -74,10 +78,7 @@ function VideoBackdropStage({
     smoothPointerRef.current.y = THREE.MathUtils.lerp(smoothPointerRef.current.y, targetPointerY, dt * 4);
 
     const targetOpacity = computeAwakenedVideoOpacityTarget(true, videoEl);
-    opacityBlendRef.current =
-      targetOpacity === 0
-        ? 0
-        : THREE.MathUtils.lerp(opacityBlendRef.current, targetOpacity, dt * 3.5);
+    opacityBlendRef.current = stepVideoOpacityBlend(opacityBlendRef.current, targetOpacity, 3.5, dt);
     const blend = opacityBlendRef.current;
 
     if (videoMatRef.current) {

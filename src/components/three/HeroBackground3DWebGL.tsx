@@ -4,9 +4,13 @@ import { Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import {
   applyCoverTextureFit,
+  computeAwakenedVideoOpacityTarget,
+  stepVideoOpacityBlend,
   useCoverImageTexture,
   useCoverVideoTexture,
 } from './media3DPrimitives';
+
+export { computeAwakenedVideoOpacityTarget };
 
 export interface HeroBackground3DWebGLProps {
   imageSrc: string;
@@ -14,19 +18,6 @@ export interface HeroBackground3DWebGLProps {
   isAwakened: boolean;
   pointerRef: MutableRefObject<{ x: number; y: number }>;
   onContextLost?: () => void;
-}
-
-/**
- * Returns 1 only when awakened and the video has decoded enough frame data to avoid black flashes.
- */
-export function computeAwakenedVideoOpacityTarget(
-  isAwakened: boolean,
-  videoEl: Pick<HTMLVideoElement, 'paused' | 'readyState'> | null
-): number {
-  if (!isAwakened || !videoEl || videoEl.paused || videoEl.readyState < 2) {
-    return 0;
-  }
-  return 1;
 }
 
 export const HERO_BACKDROP_GROUP_Z = -1.15;
@@ -194,6 +185,28 @@ function HeroBackdropStage({
   const smoothPointerRef = useRef(new THREE.Vector2(0, 0));
   const awakenBlendRef = useRef(0);
 
+  useEffect(() => {
+    awakenBlendRef.current = 0;
+    if (photoMatRef.current) {
+      photoMatRef.current.opacity = 1;
+    }
+    if (videoMatRef.current) {
+      videoMatRef.current.opacity = 0;
+    }
+    if (rightPanelMatRef.current) {
+      rightPanelMatRef.current.opacity = 0;
+    }
+    if (leftPanelMatRef.current) {
+      leftPanelMatRef.current.opacity = 0;
+    }
+    if (rightRimMatRef.current) {
+      rightRimMatRef.current.opacity = 0;
+    }
+    if (leftRimMatRef.current) {
+      leftRimMatRef.current.opacity = 0;
+    }
+  }, [videoEl]);
+
   const planeWidth = Math.max(viewport.width * 1.38, 5.2);
   const planeHeight = Math.max(viewport.height * 1.38, 3.8);
 
@@ -277,7 +290,7 @@ function HeroBackdropStage({
     smoothPointerRef.current.y = THREE.MathUtils.lerp(smoothPointerRef.current.y, targetPointerY, dt * 4.5);
 
     const targetAwaken = computeAwakenedVideoOpacityTarget(isAwakened, videoEl);
-    awakenBlendRef.current = THREE.MathUtils.lerp(awakenBlendRef.current, targetAwaken, dt * 3.2);
+    awakenBlendRef.current = stepVideoOpacityBlend(awakenBlendRef.current, targetAwaken, 3.2, dt);
     const blend = awakenBlendRef.current;
 
     if (videoMatRef.current) {

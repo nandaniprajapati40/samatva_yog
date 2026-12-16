@@ -16,7 +16,7 @@ import {
   computeHeroPanelTransforms,
   computeHeroStageMotion,
 } from './HeroBackground3DWebGL';
-import { applyCoverTextureFit } from './media3DPrimitives';
+import { applyCoverTextureFit, stepVideoOpacityBlend } from './media3DPrimitives';
 import { HeroSection } from '../sections/HeroSection';
 
 function Harness({
@@ -83,6 +83,7 @@ describe('HeroBackground3D', () => {
 
     expect(screen.getByTestId('hero-background-3d')).toHaveAttribute('data-awakened', 'true');
     const video = container.querySelector('video') as HTMLVideoElement;
+    expect(video.defaultPlaybackRate).toBeCloseTo(0.65, 2);
     expect(video.playbackRate).toBeCloseTo(0.65, 2);
     await waitFor(() => expect(playMock).toHaveBeenCalled());
   });
@@ -197,6 +198,45 @@ describe('HeroBackground3D', () => {
     expect(computeAwakenedVideoOpacityTarget(true, { paused: true, readyState: 4 })).toBe(0);
     expect(computeAwakenedVideoOpacityTarget(true, { paused: false, readyState: 1 })).toBe(0);
     expect(computeAwakenedVideoOpacityTarget(true, { paused: false, readyState: 2 })).toBe(1);
+  });
+
+  it('resets blend immediately to 0 when videoEl is unready or paused and lerps smoothly once ready', () => {
+    expect(
+      stepVideoOpacityBlend(
+        1,
+        computeAwakenedVideoOpacityTarget(true, { paused: false, readyState: 1 }),
+        3.2,
+        0.016
+      )
+    ).toBe(0);
+    expect(
+      stepVideoOpacityBlend(
+        0.85,
+        computeAwakenedVideoOpacityTarget(true, { paused: true, readyState: 4 }),
+        3.2,
+        0.016
+      )
+    ).toBe(0);
+    expect(
+      stepVideoOpacityBlend(
+        0.5,
+        computeAwakenedVideoOpacityTarget(false, { paused: false, readyState: 4 }),
+        3.2,
+        0.016
+      )
+    ).toBe(0);
+
+    const nextBlend = stepVideoOpacityBlend(
+      0,
+      computeAwakenedVideoOpacityTarget(true, { paused: false, readyState: 2 }),
+      3.2,
+      0.016
+    );
+    expect(nextBlend).toBeCloseTo(0.016 * 3.2, 6);
+    expect(nextBlend).toBeGreaterThan(0);
+    expect(nextBlend).toBeLessThan(1);
+
+    expect(stepVideoOpacityBlend(0.4, 1, 3.2, 1)).toBe(1);
   });
 
   it('computes continuous autonomous 3D camera and floating panel motion even at neutral pointer', () => {

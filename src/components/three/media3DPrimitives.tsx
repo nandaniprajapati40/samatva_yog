@@ -5,6 +5,35 @@ import * as THREE from 'three';
 export type MediaAlignY = 'center' | 'top';
 
 /**
+ * Returns 1 only when awakened and the video has decoded enough frame data to avoid black flashes.
+ */
+export function computeAwakenedVideoOpacityTarget(
+  isAwakened: boolean,
+  videoEl: Pick<HTMLVideoElement, 'paused' | 'readyState'> | null
+): number {
+  if (!isAwakened || !videoEl || videoEl.paused || videoEl.readyState < 2) {
+    return 0;
+  }
+  return 1;
+}
+
+/**
+ * Advances video opacity blend toward targetOpacity, snapping immediately to 0
+ * when targetOpacity <= 0 so unready or paused video frames never flash black.
+ */
+export function stepVideoOpacityBlend(
+  currentBlend: number,
+  targetOpacity: number,
+  speed: number,
+  dt: number
+): number {
+  if (targetOpacity <= 0) {
+    return 0;
+  }
+  return THREE.MathUtils.lerp(currentBlend, targetOpacity, Math.min(1, dt * speed));
+}
+
+/**
  * Returns the shortest signed angular delta in [-PI, PI] for smooth orbital rotation.
  */
 export function shortestAngleDiff(current: number, target: number): number {

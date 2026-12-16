@@ -56,12 +56,12 @@ export function CinematicMediaBackdrop({
     }
 
     pointerRef.current.x = cursorX.get() * 2;
-    pointerRef.current.y = cursorY.get() * 2;
+    pointerRef.current.y = cursorY.get() * -2;
     const unsubX = cursorX.on('change', (v) => {
       pointerRef.current.x = v * 2;
     });
     const unsubY = cursorY.on('change', (v) => {
-      pointerRef.current.y = v * 2;
+      pointerRef.current.y = v * -2;
     });
 
     return () => {
