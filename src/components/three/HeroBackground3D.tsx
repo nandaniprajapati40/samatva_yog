@@ -1,0 +1,116 @@
+import { Suspense, lazy, useEffect, useState, type MutableRefObject } from 'react';
+import { useMotionPreferences } from '../../context/MotionContext';
+import { WebGLErrorBoundary, detectWebGLSupport } from './webglUtils';
+
+const HeroBackground3DWebGL = lazy(() => import('./HeroBackground3DWebGL'));
+
+export interface HeroBackground3DProps {
+  imageSrc: string;
+  imageAlt: string;
+  videoSrc: string;
+  isAwakened: boolean;
+  isSlowMo?: boolean;
+  playRetryKey?: number;
+  pointerRef: MutableRefObject<{ x: number; y: number }>;
+  className?: string;
+}
+
+/**
+ * Full-bleed Hero background that rests on the active yoga photograph and awakens into
+ * a live 3D WebGL video + curved depth stage when the user touches or interacts with the Hero.
+ */
+export function HeroBackground3D({
+  imageSrc,
+  imageAlt,
+  videoSrc,
+  isAwakened,
+  isSlowMo = true,
+  playRetryKey = 0,
+  pointerRef,
+  className = '',
+}: HeroBackground3DProps) {
+  const { isMotionPaused } = useMotionPreferences();
+  const [webglAvailable, setWebglAvailable] = useState(false);
+  const [hasWebGLError, setHasWebGLError] = useState(false);
+  const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    setWebglAvailable(detectWebGLSupport());
+  }, []);
+
+  const activeAwakened = isAwakened && !isMotionPaused;
+
+  useEffect(() => {
+    if (!videoEl) return;
+    videoEl.playbackRate = isSlowMo ? 0.65 : 1;
+    videoEl.muted = true;
+
+    if (!activeAwakened) {
+      if (!videoEl.paused) videoEl.pause();
+      return;
+    }
+
+    if (!videoEl.paused && playRetryKey > 0) {
+      return;
+    }
+
+    videoEl.play().catch(() => {
+      // Browser autoplay policy may defer playback until direct interaction
+    });
+  }, [videoEl, activeAwakened, isSlowMo, videoSrc, playRetryKey]);
+
+  const showWebGL = !isMotionPaused && webglAvailable && !hasWebGLError;
+
+  return (
+    <div
+      data-testid="hero-background-3d"
+      data-awakened={String(activeAwakened)}
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 overflow-hidden bg-[#191C2E] ${className}`}
+    >
+      {/* Crisp baseline & fallback layer (also visible instantly while WebGL suspends) */}
+      <div
+        className={`absolute inset-0 transition-transform duration-1000 ease-out ${
+          activeAwakened ? 'scale-105' : 'scale-100'
+        }`}
+      >
+        <img
+          src={imageSrc}
+          alt={imageAlt}
+          className="h-full w-full object-cover object-center opacity-75"
+        />
+
+        <video
+          ref={setVideoEl}
+          key={videoSrc}
+          src={videoSrc}
+          poster={imageSrc}
+          muted
+          loop
+          playsInline
+          preload="auto"
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
+            activeAwakened && !showWebGL ? 'opacity-80' : 'opacity-0'
+          }`}
+        />
+      </div>
+
+      {/* Live 3D WebGL Spatial Stage when supported & motion enabled */}
+      {showWebGL && (
+        <div className="absolute inset-0">
+          <WebGLErrorBoundary fallback={null} onError={() => setHasWebGLError(true)}>
+            <Suspense fallback={null}>
+              <HeroBackground3DWebGL
+                imageSrc={imageSrc}
+                videoEl={videoEl}
+                isAwakened={activeAwakened}
+                pointerRef={pointerRef}
+                onContextLost={() => setHasWebGLError(true)}
+              />
+            </Suspense>
+          </WebGLErrorBoundary>
+        </div>
+      )}
+    </div>
+  );
+}
