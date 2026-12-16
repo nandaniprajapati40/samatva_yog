@@ -34,8 +34,8 @@ export function ContactCtaSection() {
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <MaskedMediaReveal>
-          <div className="rounded-[2rem] bg-indigo-deep/85 backdrop-blur-md border border-white/15 text-ivory p-8 sm:p-12 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-6 space-y-5">
+          <div className="rounded-[2rem] bg-indigo-deep/30 border border-white/15 text-ivory p-8 sm:p-12 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 space-y-5 rounded-2xl bg-[#191C2E]/45 p-5 sm:p-6">
               <p className="text-xs uppercase tracking-[0.2em] text-terracotta font-semibold">
                 Begin With Balance
               </p>

@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { MotionProvider } from '../../context/MotionContext';
 import { MEDIA_ASSETS } from '../../data/samatvaData';
 import { HeroSection } from '../sections/HeroSection';
+import { ContactCtaSection } from '../sections/ContactCtaSection';
+import { CinematicMediaBackdrop } from './CinematicMediaBackdrop';
 import { HorizontalScrollGallery } from './HorizontalScrollGallery';
 import { LiquidMorphBackdrop } from './LiquidMorphBackdrop';
 import { CinematicPreloader } from './CinematicPreloader';
@@ -99,5 +101,72 @@ describe('Cinematic media & 3D backdrop components', () => {
       </MotionProvider>
     );
     expect(screen.getByText(/SAMATVA YOGA/i)).toBeInTheDocument();
+  });
+
+  it('mounts VideoBackdrop3D in CinematicMediaBackdrop for videoSrc with playbackRate and no backdrop-blur scrim', () => {
+    const playMock = vi.fn().mockResolvedValue(undefined);
+    const pauseMock = vi.fn();
+    Object.defineProperty(HTMLMediaElement.prototype, 'play', { configurable: true, value: playMock });
+    Object.defineProperty(HTMLMediaElement.prototype, 'pause', { configurable: true, value: pauseMock });
+
+    const { container } = render(
+      <MotionProvider initialPaused={false}>
+        <CinematicMediaBackdrop
+          videoSrc={MEDIA_ASSETS.videos[0].src}
+          tone="dark"
+          playbackRate={0.72}
+        />
+      </MotionProvider>
+    );
+
+    expect(screen.getByTestId('video-backdrop-3d')).toBeInTheDocument();
+    const video = container.querySelector('video') as HTMLVideoElement;
+    expect(video).toHaveAttribute('src', MEDIA_ASSETS.videos[0].src);
+    expect(video.playbackRate).toBeCloseTo(0.72, 2);
+    expect(container.querySelector('.backdrop-blur-\\[3px\\]')).toBeNull();
+    expect(container.querySelector('.bg-\\[\\#1E2236\\]\\/35')).toBeInTheDocument();
+  });
+
+  it('keeps photo scrim unchanged and does not mount VideoBackdrop3D when CinematicMediaBackdrop renders imageSrc only', () => {
+    const { container } = render(
+      <MotionProvider initialPaused>
+        <CinematicMediaBackdrop
+          imageSrc={MEDIA_ASSETS.hero.src}
+          imageAlt={MEDIA_ASSETS.hero.alt}
+          tone="dark"
+        />
+      </MotionProvider>
+    );
+
+    expect(screen.queryByTestId('video-backdrop-3d')).not.toBeInTheDocument();
+    expect(container.querySelector('video')).toBeNull();
+    expect(container.querySelector('img')).toHaveAttribute('src', MEDIA_ASSETS.hero.src);
+    expect(container.querySelector('.bg-\\[\\#1E2236\\]\\/80')).toBeInTheDocument();
+    expect(container.querySelector('.backdrop-blur-\\[3px\\]')).toBeInTheDocument();
+  });
+
+  it('renders ContactCtaSection with VideoBackdrop3D and clear outer wrapper keeping form inside bg-ivory', () => {
+    const playMock = vi.fn().mockResolvedValue(undefined);
+    const pauseMock = vi.fn();
+    Object.defineProperty(HTMLMediaElement.prototype, 'play', { configurable: true, value: playMock });
+    Object.defineProperty(HTMLMediaElement.prototype, 'pause', { configurable: true, value: pauseMock });
+
+    const { container } = render(
+      <MemoryRouter>
+        <MotionProvider initialPaused={false}>
+          <ContactCtaSection />
+        </MotionProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId('video-backdrop-3d')).toBeInTheDocument();
+    expect(container.querySelector('video')).toHaveAttribute('src', MEDIA_ASSETS.videos[2].src);
+    expect(container.querySelector('.bg-indigo-deep\\/85')).toBeNull();
+    expect(container.querySelector('.backdrop-blur-md')).toBeNull();
+    expect(container.querySelector('.bg-indigo-deep\\/30')).toBeInTheDocument();
+
+    const form = container.querySelector('form');
+    expect(form).toBeInTheDocument();
+    expect(form?.closest('.bg-ivory')).toBeInTheDocument();
   });
 });
