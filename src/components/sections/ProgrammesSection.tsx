@@ -4,7 +4,6 @@ import { ArrowRight, Globe2, ShieldAlert, User, Users } from 'lucide-react';
 import { MEDIA_ASSETS, PROGRAMMES, SESSION_ELEMENTS, WHO_JOINS } from '../../data/samatvaData';
 import { TiltCard3D } from '../three/TiltCard3D';
 import { SpatialVideoCard } from '../three/SpatialVideoCard';
-import { PracticeGallery3D } from '../three/PracticeGallery3D';
 import { CinematicMediaBackdrop } from '../cinematic/CinematicMediaBackdrop';
 import { HorizontalScrollGallery } from '../cinematic/HorizontalScrollGallery';
 import {
@@ -136,7 +135,7 @@ export function ProgrammesSection({ showFullGallery = true }: { showFullGallery?
             playbackRate={0.62}
           />
 
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-3 drop-shadow-[0_2px_10px_rgba(25,28,46,0.75)]">
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-terracotta font-semibold">
                 Authentic Practice Flows · 0.62× Slow-Motion Ambient Backdrop
@@ -169,15 +168,8 @@ export function ProgrammesSection({ showFullGallery = true }: { showFullGallery?
         </div>
 
         {showFullGallery && (
-          <div className="space-y-12 pt-4">
+          <div className="pt-4">
             <HorizontalScrollGallery />
-
-            <div className="space-y-5">
-              <p className="text-xs uppercase tracking-[0.2em] text-terracotta font-semibold">
-                Practice Moments · Posture Gallery
-              </p>
-              <PracticeGallery3D />
-            </div>
           </div>
         )}
       </div>

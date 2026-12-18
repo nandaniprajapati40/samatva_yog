@@ -80,8 +80,6 @@ export function SpatialVideoCard({
           className="h-full w-full object-cover"
         />
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-indigo-deep/85 via-indigo-deep/30 to-transparent" />
-
         <div className="absolute top-3 left-3">
           <span className="inline-flex items-center rounded-full bg-ivory/90 px-2.5 py-1 text-[11px] font-medium text-indigo-deep backdrop-blur-sm">
             {durationHint}

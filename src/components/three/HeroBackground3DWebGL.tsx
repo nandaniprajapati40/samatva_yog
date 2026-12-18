@@ -160,6 +160,91 @@ function createPanelRimGeometry(width: number, height: number, borderWidth: numb
   return new THREE.ShapeGeometry(shape);
 }
 
+/**
+ * A decorative, genuinely spatial field that gives the full-bleed media surface
+ * a clear foreground / middle-ground / far-field hierarchy. It lives entirely
+ * inside the WebGL scene and responds to the same pointer depth as the camera.
+ */
+function ImmersiveMandalaField({ pointerRef }: { pointerRef: MutableRefObject<{ x: number; y: number }> }) {
+  const fieldRef = useRef<THREE.Group>(null);
+  const haloRef = useRef<THREE.Group>(null);
+  const orbRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state, delta) => {
+    const t = state.clock.getElapsedTime();
+    const dt = Math.min(delta, 0.08);
+    const px = THREE.MathUtils.clamp(pointerRef.current.x, -1, 1);
+    const py = THREE.MathUtils.clamp(pointerRef.current.y, -1, 1);
+
+    if (fieldRef.current) {
+      fieldRef.current.rotation.y = THREE.MathUtils.lerp(
+        fieldRef.current.rotation.y,
+        px * 0.34 + Math.sin(t * 0.18) * 0.12,
+        dt * 2.4
+      );
+      fieldRef.current.rotation.x = THREE.MathUtils.lerp(
+        fieldRef.current.rotation.x,
+        -py * 0.2 + Math.cos(t * 0.16) * 0.05,
+        dt * 2.2
+      );
+      fieldRef.current.position.y = Math.sin(t * 0.42) * 0.1;
+    }
+    if (haloRef.current) {
+      haloRef.current.rotation.z = t * 0.065;
+      haloRef.current.rotation.y = -t * 0.042 + px * 0.16;
+    }
+    if (orbRef.current) {
+      orbRef.current.position.y = 0.72 + Math.sin(t * 0.6) * 0.14;
+      orbRef.current.position.x = 2.85 + px * 0.12;
+      orbRef.current.scale.setScalar(1 + Math.sin(t * 0.8) * 0.08);
+    }
+  });
+
+  return (
+    <>
+      {/* Far-field glow: deliberately behind the live media plane. */}
+      <mesh position={[2.85, 0.72, -1.85]} ref={orbRef}>
+        <sphereGeometry args={[0.66, 28, 28]} />
+        <meshBasicMaterial
+          color="#C4775B"
+          transparent
+          opacity={0.18}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* Mid-field sacred-geometry rings emerge around the footage on hover. */}
+      <group ref={fieldRef} position={[1.72, 0.05, 0.32]}>
+        <mesh rotation={[0.5, 0.15, 0.22]}>
+          <torusGeometry args={[2.48, 0.018, 16, 120]} />
+          <meshStandardMaterial color="#E4A68C" metalness={0.72} roughness={0.24} transparent opacity={0.48} />
+        </mesh>
+        <mesh rotation={[-0.72, -0.28, 0.68]}>
+          <torusGeometry args={[1.86, 0.012, 14, 100]} />
+          <meshStandardMaterial color="#B9C8B0" metalness={0.58} roughness={0.3} transparent opacity={0.42} />
+        </mesh>
+        <mesh rotation={[0.2, 0.76, -0.25]}>
+          <torusGeometry args={[1.18, 0.009, 12, 90]} />
+          <meshStandardMaterial color="#F5F0E7" metalness={0.4} roughness={0.35} transparent opacity={0.34} />
+        </mesh>
+      </group>
+
+      {/* Foreground orbital traces create a discernible near plane. */}
+      <group ref={haloRef} position={[2.55, 0.15, 1.42]} rotation={[0.38, -0.28, 0]}>
+        <mesh>
+          <torusGeometry args={[1.06, 0.011, 12, 96]} />
+          <meshBasicMaterial color="#F5F0E7" transparent opacity={0.32} />
+        </mesh>
+        <mesh rotation={[1.12, 0.25, 0.78]}>
+          <torusGeometry args={[0.72, 0.009, 12, 84]} />
+          <meshBasicMaterial color="#C4775B" transparent opacity={0.54} />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
 const SEGMENTS_X = 28;
 const SEGMENTS_Y = 20;
 
@@ -501,7 +586,9 @@ function HeroBackdropStage({
         />
       </mesh>
 
-      <Sparkles count={32} scale={[7.2, 4.4, 2.2]} size={2.2} speed={0.28} color="#F5F0E7" opacity={0.42} />
+      <ImmersiveMandalaField pointerRef={pointerRef} />
+
+      <Sparkles count={72} scale={[8.4, 5.2, 3.6]} size={2.4} speed={0.32} color="#F5F0E7" opacity={0.5} />
     </>
   );
 }

@@ -91,7 +91,7 @@ describe('VideoBackdrop3D', () => {
     expect(updatedVideo.playbackRate).toBeCloseTo(0.8, 2);
   });
 
-  it('gates video playback and WebGL canvas mount via IntersectionObserver visibility', async () => {
+  it('gates video playback via IntersectionObserver visibility without mounting a WebGL canvas', async () => {
     const { playMock, pauseMock, restore } = mockMediaPlaybackState(true);
 
     const origIO = window.IntersectionObserver;
@@ -114,24 +114,15 @@ describe('VideoBackdrop3D', () => {
     const restoreWebGL = mockWebGLAvailable();
 
     try {
-      vi.resetModules();
-      vi.doMock('./VideoBackdrop3DWebGL', () => ({
-        default: () => <canvas data-testid="mock-video-backdrop-canvas" />,
-      }));
-
-      const { MotionProvider: FreshMotionProvider } = await import('../../context/MotionContext');
-      const { VideoBackdrop3D: FreshVideoBackdrop3D } = await import('./VideoBackdrop3D');
-
-      const { unmount } = render(
-        <FreshMotionProvider initialPaused={false}>
-          <FreshVideoBackdrop3D videoSrc={MEDIA_ASSETS.videos[0].src} />
-        </FreshMotionProvider>
+      const { container, unmount } = render(
+        <MotionProvider initialPaused={false}>
+          <VideoBackdrop3D videoSrc={MEDIA_ASSETS.videos[0].src} />
+        </MotionProvider>
       );
 
       expect(observeSpy).toHaveBeenCalledTimes(1);
-      await waitFor(() => {
-        expect(screen.getByTestId('mock-video-backdrop-canvas')).toBeInTheDocument();
-      });
+      expect(container.querySelector('canvas')).toBeNull();
+      expect(container.querySelector('video')?.className).toContain('opacity-100');
       await waitFor(() => expect(playMock).toHaveBeenCalledTimes(1));
 
       playMock.mockClear();
@@ -146,7 +137,6 @@ describe('VideoBackdrop3D', () => {
 
       expect(screen.getByTestId('video-backdrop-3d')).toHaveAttribute('data-visible', 'false');
       await waitFor(() => expect(pauseMock).toHaveBeenCalled());
-      expect(screen.queryByTestId('mock-video-backdrop-canvas')).not.toBeInTheDocument();
 
       act(() => {
         observerCallback?.(
@@ -156,125 +146,35 @@ describe('VideoBackdrop3D', () => {
       });
 
       expect(screen.getByTestId('video-backdrop-3d')).toHaveAttribute('data-visible', 'true');
-      await waitFor(() => {
-        expect(screen.getByTestId('mock-video-backdrop-canvas')).toBeInTheDocument();
-      });
       await waitFor(() => expect(playMock).toHaveBeenCalledTimes(1));
 
       unmount();
       expect(disconnectSpy).toHaveBeenCalled();
     } finally {
-      vi.doUnmock('./VideoBackdrop3DWebGL');
-      vi.resetModules();
       restoreWebGL();
       restore();
       window.IntersectionObserver = origIO;
     }
   });
 
-  it('pauses video playback and omits WebGL canvas when MotionProvider is paused', async () => {
+  it('pauses video playback and renders full-opacity video with no WebGL canvas when MotionProvider is paused', () => {
     const { playMock, pauseMock, restore } = mockMediaPlaybackState(true);
-
     const restoreWebGL = mockWebGLAvailable();
 
     try {
-      vi.resetModules();
-      vi.doMock('./VideoBackdrop3DWebGL', () => ({
-        default: () => <canvas data-testid="mock-video-backdrop-canvas" />,
-      }));
-
-      const { MotionProvider: FreshMotionProvider } = await import('../../context/MotionContext');
-      const { VideoBackdrop3D: FreshVideoBackdrop3D } = await import('./VideoBackdrop3D');
-
       const { container } = render(
-        <FreshMotionProvider initialPaused>
-          <FreshVideoBackdrop3D videoSrc={MEDIA_ASSETS.videos[0].src} />
-        </FreshMotionProvider>
+        <MotionProvider initialPaused>
+          <VideoBackdrop3D videoSrc={MEDIA_ASSETS.videos[0].src} />
+        </MotionProvider>
       );
 
       expect(playMock).not.toHaveBeenCalled();
       expect(pauseMock).not.toHaveBeenCalled();
-      expect(screen.queryByTestId('mock-video-backdrop-canvas')).not.toBeInTheDocument();
-      expect(container.querySelector('video')?.className).toContain('opacity-65');
+      expect(container.querySelector('canvas')).toBeNull();
+      expect(container.querySelector('video')?.className).toContain('opacity-100');
     } finally {
-      vi.doUnmock('./VideoBackdrop3DWebGL');
-      vi.resetModules();
       restoreWebGL();
       restore();
-    }
-  });
-
-  it('unmounts WebGL canvas and activates opacity-100 video fallback on webglcontextlost and error boundary', async () => {
-    const playMock = vi.fn().mockResolvedValue(undefined);
-    const pauseMock = vi.fn();
-    Object.defineProperty(HTMLMediaElement.prototype, 'play', { configurable: true, value: playMock });
-    Object.defineProperty(HTMLMediaElement.prototype, 'pause', { configurable: true, value: pauseMock });
-
-    const restoreWebGL = mockWebGLAvailable();
-
-    try {
-      vi.resetModules();
-      vi.doMock('./VideoBackdrop3DWebGL', () => ({
-        default: ({ onContextLost }: { onContextLost?: () => void }) => (
-          <div>
-            <canvas data-testid="mock-video-backdrop-canvas" />
-            <button type="button" onClick={() => onContextLost?.()}>
-              Trigger context lost
-            </button>
-          </div>
-        ),
-      }));
-
-      const { MotionProvider: FreshMotionProvider } = await import('../../context/MotionContext');
-      const { VideoBackdrop3D: FreshVideoBackdrop3D } = await import('./VideoBackdrop3D');
-
-      const { container } = render(
-        <FreshMotionProvider initialPaused={false}>
-          <FreshVideoBackdrop3D videoSrc={MEDIA_ASSETS.videos[0].src} />
-        </FreshMotionProvider>
-      );
-
-      await waitFor(() => {
-        expect(screen.getByTestId('mock-video-backdrop-canvas')).toBeInTheDocument();
-      });
-
-      const video = container.querySelector('video') as HTMLVideoElement;
-      expect(video.className).toContain('opacity-0');
-
-      fireEvent.click(screen.getByRole('button', { name: /trigger context lost/i, hidden: true }));
-
-      await waitFor(() => {
-        expect(screen.queryByTestId('mock-video-backdrop-canvas')).not.toBeInTheDocument();
-      });
-      expect(video.className).toContain('opacity-100');
-
-      // Also verify WebGLErrorBoundary catches render errors cleanly
-      vi.resetModules();
-      vi.doMock('./VideoBackdrop3DWebGL', () => ({
-        default: () => {
-          throw new Error('VideoBackdrop WebGL failure');
-        },
-      }));
-
-      const { MotionProvider: ErrMotionProvider } = await import('../../context/MotionContext');
-      const { VideoBackdrop3D: ErrVideoBackdrop3D } = await import('./VideoBackdrop3D');
-      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-      const errRender = render(
-        <ErrMotionProvider initialPaused={false}>
-          <ErrVideoBackdrop3D videoSrc={MEDIA_ASSETS.videos[0].src} />
-        </ErrMotionProvider>
-      );
-
-      await waitFor(() => {
-        expect(errRender.container.querySelector('video')?.className).toContain('opacity-100');
-      });
-      expect(screen.queryByTestId('mock-video-backdrop-canvas')).not.toBeInTheDocument();
-      errorSpy.mockRestore();
-    } finally {
-      vi.doUnmock('./VideoBackdrop3DWebGL');
-      vi.resetModules();
-      restoreWebGL();
     }
   });
 
@@ -328,44 +228,32 @@ describe('VideoBackdrop3D', () => {
     await waitFor(() => expect(playMock).toHaveBeenCalledTimes(2));
   });
 
-  it('toggles video playback and WebGL canvas cleanly when MotionProvider pause is toggled at runtime', async () => {
+  it('toggles video playback cleanly at full opacity when MotionProvider pause is toggled at runtime', async () => {
     const { playMock, pauseMock, restore } = mockMediaPlaybackState(true);
-
-    const restoreWebGL = mockWebGLAvailable();
+    const { useMotionPreferences } = await import('../../context/MotionContext');
 
     try {
-      vi.resetModules();
-      vi.doMock('./VideoBackdrop3DWebGL', () => ({
-        default: () => <canvas data-testid="mock-video-backdrop-canvas" />,
-      }));
-
-      const { MotionProvider: FreshMotionProvider, useMotionPreferences: useFreshMotionPreferences } =
-        await import('../../context/MotionContext');
-      const { VideoBackdrop3D: FreshVideoBackdrop3D } = await import('./VideoBackdrop3D');
-
       function ToggleHarness() {
-        const { isMotionPaused, toggleMotion } = useFreshMotionPreferences();
+        const { isMotionPaused, toggleMotion } = useMotionPreferences();
         return (
           <div>
             <button type="button" data-testid="toggle-motion" onClick={toggleMotion}>
               {isMotionPaused ? 'Resume' : 'Pause'}
             </button>
-            <FreshVideoBackdrop3D videoSrc={MEDIA_ASSETS.videos[0].src} />
+            <VideoBackdrop3D videoSrc={MEDIA_ASSETS.videos[0].src} />
           </div>
         );
       }
 
       const { container } = render(
-        <FreshMotionProvider initialPaused={false}>
+        <MotionProvider initialPaused={false}>
           <ToggleHarness />
-        </FreshMotionProvider>
+        </MotionProvider>
       );
 
-      await waitFor(() => {
-        expect(screen.getByTestId('mock-video-backdrop-canvas')).toBeInTheDocument();
-      });
       await waitFor(() => expect(playMock).toHaveBeenCalledTimes(1));
-      expect(container.querySelector('video')?.className).toContain('opacity-0');
+      expect(container.querySelector('video')?.className).toContain('opacity-100');
+      expect(container.querySelector('canvas')).toBeNull();
 
       playMock.mockClear();
       pauseMock.mockClear();
@@ -373,20 +261,13 @@ describe('VideoBackdrop3D', () => {
       fireEvent.click(screen.getByTestId('toggle-motion'));
 
       await waitFor(() => expect(pauseMock).toHaveBeenCalledTimes(1));
-      expect(screen.queryByTestId('mock-video-backdrop-canvas')).not.toBeInTheDocument();
-      expect(container.querySelector('video')?.className).toContain('opacity-65');
+      expect(container.querySelector('video')?.className).toContain('opacity-100');
 
       fireEvent.click(screen.getByTestId('toggle-motion'));
 
-      await waitFor(() => {
-        expect(screen.getByTestId('mock-video-backdrop-canvas')).toBeInTheDocument();
-      });
       await waitFor(() => expect(playMock).toHaveBeenCalledTimes(1));
-      expect(container.querySelector('video')?.className).toContain('opacity-0');
+      expect(container.querySelector('video')?.className).toContain('opacity-100');
     } finally {
-      vi.doUnmock('./VideoBackdrop3DWebGL');
-      vi.resetModules();
-      restoreWebGL();
       restore();
     }
   });

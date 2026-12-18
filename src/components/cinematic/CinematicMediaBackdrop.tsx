@@ -122,8 +122,12 @@ export function CinematicMediaBackdrop({
         </motion.div>
       ) : null}
 
-      <div className={`absolute inset-0 ${scrimOverlay}`} />
-      <div className="absolute inset-0" style={{ background: radialOverlay }} />
+      {!videoSrc && (
+        <>
+          <div className={`absolute inset-0 ${scrimOverlay}`} />
+          <div className="absolute inset-0" style={{ background: radialOverlay }} />
+        </>
+      )}
     </div>
   );
 }

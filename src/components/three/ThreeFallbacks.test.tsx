@@ -298,7 +298,7 @@ describe('3D components and fallbacks', () => {
     }
   });
 
-  it('renders HeroSection with paused HeroBackground3D fallback, 3D video frame, and no WebGL canvas when motion is paused', () => {
+  it('renders HeroSection with paused clean VideoBackdrop3D and no WebGL canvas or gradient scrims when motion is paused', () => {
     const { container } = render(
       <MemoryRouter>
         <MotionProvider initialPaused>
@@ -307,17 +307,15 @@ describe('3D components and fallbacks', () => {
       </MemoryRouter>
     );
 
-    const stage = screen.getByTestId('hero-background-3d');
-    expect(stage).toHaveAttribute('data-awakened', 'false');
+    expect(screen.getByTestId('video-backdrop-3d')).toBeInTheDocument();
 
     const videos = Array.from(container.querySelectorAll('video'));
-    expect(videos.length).toBeGreaterThanOrEqual(2);
-    videos.forEach((video) => {
-      expect(video).toHaveAttribute('src', '/VID-20261209-WA0062.mp4');
-      expect(video).toHaveAttribute('poster', '/IMG-20261209-WA0056.jpg.jpeg');
-    });
-    expect(container.querySelector('img')).toHaveAttribute('src', '/IMG-20261209-WA0056.jpg.jpeg');
-    expect(screen.getAllByText(/Natarajasana/i).length).toBeGreaterThanOrEqual(1);
+    expect(videos).toHaveLength(1);
+    expect(videos[0]).toHaveAttribute('src', '/VID-20261209-WA0062.mp4');
+    expect(videos[0].className).toContain('opacity-100');
+    expect(container.querySelector('.bg-gradient-to-r')).toBeNull();
+    expect(container.querySelector('.bg-gradient-to-t')).toBeNull();
+    expect(screen.queryByRole('button', { name: /01 · Natarajasana/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Interactive 3D · Drag to orbit/i)).not.toBeInTheDocument();
     expect(container.querySelector('canvas')).toBeNull();
   });
@@ -352,14 +350,14 @@ describe('3D components and fallbacks', () => {
       </MemoryRouter>
     );
 
-    // 6 horizontal scroll gallery photos + 1 active gallery photo + 6 thumbnails
-    expect(container.querySelectorAll('img')).toHaveLength(13);
+    // The streamlined practice gallery presents each of the six supplied photos once.
+    expect(container.querySelectorAll('img')).toHaveLength(6);
     // 1 slow-motion ambient backdrop video + 4 SpatialVideoCard video flows
     expect(container.querySelectorAll('video')).toHaveLength(5);
     expect(container.querySelector('canvas')).toBeNull();
     expect(screen.queryByText(/3D Practice Video Orbit/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Drag to Orbit 3D/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /salamba sirsasana/i })).toBeInTheDocument();
+    expect(screen.getByText(/salamba sirsasana/i)).toBeInTheDocument();
   });
 
   it('renders PortraitFrame3D with founder portrait img and optional caption', () => {

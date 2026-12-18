@@ -1,8 +1,5 @@
-import { Suspense, lazy, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useMotionPreferences } from '../../context/MotionContext';
-import { WebGLErrorBoundary, detectWebGLSupport } from './webglUtils';
-
-const VideoBackdrop3DWebGL = lazy(() => import('./VideoBackdrop3DWebGL'));
 
 export interface VideoBackdrop3DProps {
   videoSrc: string;
@@ -12,25 +9,18 @@ export interface VideoBackdrop3DProps {
 }
 
 /**
- * Visibility-gated 3D WebGL background video stage that plays only when visible and
- * motion is active, falling back cleanly to a muted HTML5 <video> without poster images.
+ * Visibility-gated background video that plays only when visible and motion is
+ * active, rendering the clean original HTML5 <video> without WebGL or overlay layers.
  */
 export function VideoBackdrop3D({
   videoSrc,
   playbackRate = 0.65,
-  pointerRef,
   className = '',
 }: VideoBackdrop3DProps): JSX.Element {
   const { isMotionPaused } = useMotionPreferences();
   const containerRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(true);
-  const [webglAvailable, setWebglAvailable] = useState(false);
-  const [hasWebGLError, setHasWebGLError] = useState(false);
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null);
-
-  useEffect(() => {
-    setWebglAvailable(detectWebGLSupport());
-  }, []);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -55,7 +45,6 @@ export function VideoBackdrop3D({
   }, []);
 
   const isActive = !isMotionPaused && isVisible;
-  const showWebGL = isActive && webglAvailable && !hasWebGLError;
 
   useEffect(() => {
     if (!videoEl) return;
@@ -99,7 +88,7 @@ export function VideoBackdrop3D({
       data-testid="video-backdrop-3d"
       data-visible={String(isVisible)}
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 overflow-hidden bg-[#191C2E] ${className}`}
+      className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
     >
       <video
         ref={setVideoEl}
@@ -109,24 +98,8 @@ export function VideoBackdrop3D({
         loop
         playsInline
         preload="metadata"
-        className={`h-full w-full object-cover transition-opacity duration-700 ${
-          showWebGL ? 'opacity-0' : isActive ? 'opacity-100' : 'opacity-65'
-        }`}
+        className="h-full w-full object-cover opacity-100"
       />
-
-      {showWebGL && (
-        <div className="absolute inset-0">
-          <WebGLErrorBoundary fallback={null} onError={() => setHasWebGLError(true)}>
-            <Suspense fallback={null}>
-              <VideoBackdrop3DWebGL
-                videoEl={videoEl}
-                pointerRef={pointerRef}
-                onContextLost={() => setHasWebGLError(true)}
-              />
-            </Suspense>
-          </WebGLErrorBoundary>
-        </div>
-      )}
     </div>
   );
 }

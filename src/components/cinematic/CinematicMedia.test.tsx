@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { MotionProvider } from '../../context/MotionContext';
 import { MEDIA_ASSETS } from '../../data/samatvaData';
@@ -41,7 +41,7 @@ describe('Cinematic media & 3D backdrop components', () => {
     expect(video?.playbackRate).toBeCloseTo(0.65, 2);
   });
 
-  it('switches HeroSection chapters across original videos and toggles slow-mo speed on the 3D video frame', () => {
+  it('renders HeroSection copy with clean unobscured VideoBackdrop3D and no floating card or gradient overlays', () => {
     const { container } = render(
       <MemoryRouter>
         <MotionProvider initialPaused>
@@ -50,25 +50,22 @@ describe('Cinematic media & 3D backdrop components', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('button', { name: /01 · Natarajasana/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /02 · Anjaneyasana/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /03 · Vrksasana/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /04 · Shashankasana/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Explore Yoga Programmes/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Book a Session/i })).toBeInTheDocument();
 
-    const videoEl = container.querySelector('video');
-    expect(videoEl).toHaveAttribute('src', MEDIA_ASSETS.videos[0].src);
+    expect(screen.queryByRole('button', { name: /01 · Natarajasana/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /02 · Anjaneyasana/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /03 · Vrksasana/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /04 · Shashankasana/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /0\.65× Slow-Mo/i })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /03 · Vrksasana/i }));
-    expect(screen.getByText(/Grounding, posture alignment & stillness/i)).toBeInTheDocument();
-    expect(container.querySelector('video')).toHaveAttribute('src', MEDIA_ASSETS.videos[2].src);
-
-    const slowMoBtn = screen.getByRole('button', { name: /0\.65× Slow-Mo/i });
-    expect(slowMoBtn).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(slowMoBtn);
-    expect(screen.getByRole('button', { name: /1× Normal/i })).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    );
+    expect(screen.getByTestId('video-backdrop-3d')).toBeInTheDocument();
+    expect(container.querySelector('.bg-gradient-to-r')).toBeNull();
+    expect(container.querySelector('.bg-gradient-to-t')).toBeNull();
+    expect(container.querySelectorAll('video')).toHaveLength(1);
+    expect(container.querySelector('video')).toHaveAttribute('src', MEDIA_ASSETS.videos[0].src);
+    expect(container.querySelector('canvas')).toBeNull();
   });
 
   it('renders all 6 original practice photos in HorizontalScrollGallery', () => {
@@ -124,7 +121,9 @@ describe('Cinematic media & 3D backdrop components', () => {
     expect(video).toHaveAttribute('src', MEDIA_ASSETS.videos[0].src);
     expect(video.playbackRate).toBeCloseTo(0.72, 2);
     expect(container.querySelector('.backdrop-blur-\\[3px\\]')).toBeNull();
-    expect(container.querySelector('.bg-\\[\\#1E2236\\]\\/35')).toBeInTheDocument();
+    // The cinema stage intentionally leaves the original video unobscured;
+    // the foreground copy carries its own drop shadow for readability.
+    expect(container.querySelector('.bg-\\[\\#1E2236\\]\\/35')).toBeNull();
   });
 
   it('keeps photo scrim unchanged and does not mount VideoBackdrop3D when CinematicMediaBackdrop renders imageSrc only', () => {
