@@ -4,6 +4,7 @@ import { ArrowRight, Globe2, ShieldAlert, User, Users } from 'lucide-react';
 import { MEDIA_ASSETS, PROGRAMMES, SESSION_ELEMENTS, WHO_JOINS } from '../../data/samatvaData';
 import { TiltCard3D } from '../three/TiltCard3D';
 import { SpatialVideoCard } from '../three/SpatialVideoCard';
+import { PracticeGallery3D } from '../three/PracticeGallery3D';
 import { CinematicMediaBackdrop } from '../cinematic/CinematicMediaBackdrop';
 import { HorizontalScrollGallery } from '../cinematic/HorizontalScrollGallery';
 import {
@@ -166,6 +167,20 @@ export function ProgrammesSection({ showFullGallery = true }: { showFullGallery?
             ))}
           </div>
         </div>
+
+        {showFullGallery && (
+          <div className="space-y-3">
+            <div>
+              <p className="text-xs uppercase tracking-[0.2em] text-terracotta font-semibold">
+                Explore in 3D
+              </p>
+              <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-indigo-deep mt-1">
+                A spatial practice gallery
+              </h3>
+            </div>
+            <PracticeGallery3D />
+          </div>
+        )}
 
         {showFullGallery && (
           <div className="pt-4">

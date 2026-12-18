@@ -61,6 +61,23 @@ export function HeroBackground3D({
     });
   }, [videoEl, activeAwakened, isSlowMo, videoSrc, playRetryKey]);
 
+  // A first interaction is a reliable autoplay retry point on browsers that
+  // defer muted media until the visitor has interacted with the page.
+  useEffect(() => {
+    if (!videoEl || !activeAwakened) return;
+
+    const retryPlayback = () => {
+      if (videoEl.paused) videoEl.play().catch(() => {});
+    };
+
+    window.addEventListener('pointerdown', retryPlayback, { passive: true });
+    window.addEventListener('touchstart', retryPlayback, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', retryPlayback);
+      window.removeEventListener('touchstart', retryPlayback);
+    };
+  }, [videoEl, activeAwakened]);
+
   const showWebGL = !isMotionPaused && webglAvailable && !hasWebGLError;
 
   return (

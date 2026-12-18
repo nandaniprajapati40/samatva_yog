@@ -1,21 +1,33 @@
-import { useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import {
   MEDIA_ASSETS,
   PRACTICE_SCULPTURES,
   type PostureSculptureKey,
 } from '../../data/samatvaData';
+import { useMotionPreferences } from '../../context/MotionContext';
+import { WebGLErrorBoundary, detectWebGLSupport } from './webglUtils';
+
+const PracticeGalleryWebGL = lazy(() => import('./PracticeGalleryWebGL'));
 
 export function PracticeGallery3D({
   initialPose = 'natarajasana',
 }: {
   initialPose?: PostureSculptureKey;
 }) {
+  const { isMotionPaused } = useMotionPreferences();
   const [selectedPose, setSelectedPose] = useState<PostureSculptureKey>(initialPose);
+  const [webglAvailable, setWebglAvailable] = useState(false);
+  const [hasWebGLError, setHasWebGLError] = useState(false);
+
+  useEffect(() => {
+    setWebglAvailable(detectWebGLSupport());
+  }, []);
 
   const rawIndex = PRACTICE_SCULPTURES.findIndex((item) => item.poseKey === selectedPose);
   const activeIndex = rawIndex >= 0 ? rawIndex : 0;
   const activeItem = PRACTICE_SCULPTURES[activeIndex];
   const activePhoto = MEDIA_ASSETS.gallery[activeIndex] ?? MEDIA_ASSETS.hero;
+  const show3DGallery = webglAvailable && !isMotionPaused && !hasWebGLError;
 
   return (
     <div className="space-y-6">
@@ -27,11 +39,22 @@ export function PracticeGallery3D({
               aria-label={`Posture study: ${activeItem.posture}`}
               className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-sage-soft/40 bg-ivory shadow-soft"
             >
-              <img
-                src={activePhoto.src}
-                alt={activePhoto.alt}
-                className="h-full w-full object-cover"
-              />
+              {show3DGallery ? (
+                <WebGLErrorBoundary
+                  fallback={<img src={activePhoto.src} alt={activePhoto.alt} className="h-full w-full object-cover" />}
+                  onError={() => setHasWebGLError(true)}
+                >
+                  <Suspense fallback={<img src={activePhoto.src} alt={activePhoto.alt} className="h-full w-full object-cover" />}>
+                    <PracticeGalleryWebGL
+                      activePose={activeItem.poseKey}
+                      onSelectPose={setSelectedPose}
+                      onContextLost={() => setHasWebGLError(true)}
+                    />
+                  </Suspense>
+                </WebGLErrorBoundary>
+              ) : (
+                <img src={activePhoto.src} alt={activePhoto.alt} className="h-full w-full object-cover" />
+              )}
             </div>
           </div>
 

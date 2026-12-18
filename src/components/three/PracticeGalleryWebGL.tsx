@@ -1,18 +1,18 @@
 import { Suspense, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Sparkles } from '@react-three/drei';
+import { Clone, OrbitControls, Sparkles, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import {
   MEDIA_ASSETS,
   PRACTICE_SCULPTURES,
   type PostureSculptureKey,
 } from '../../data/samatvaData';
-import { FramedMediaPlaque, shortestAngleDiff, useCoverImageTexture } from './media3DPrimitives';
+import { shortestAngleDiff } from './media3DPrimitives';
 
 interface GalleryEntry {
   poseKey: PostureSculptureKey;
   accentColor: string;
-  src: string;
+  modelSrc: string;
   index: number;
 }
 
@@ -100,9 +100,7 @@ function OrbitingPhotoCard({
   const cardRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
 
-  const frameWidth = 1.24;
-  const frameHeight = 1.56;
-  const texture = useCoverImageTexture(entry.src, frameWidth, frameHeight, 'center');
+  const { scene } = useGLTF(entry.modelSrc);
 
   const baseAngle = (entry.index / total) * Math.PI * 2;
   const orbitRadius = 1.88;
@@ -134,19 +132,19 @@ function OrbitingPhotoCard({
       position={[x, 0.04, z]}
       rotation={[0, baseAngle, 0]}
     >
-      <FramedMediaPlaque
-        width={frameWidth}
-        height={frameHeight}
-        radius={0.13}
-        depth={0.065}
-        texture={texture}
-        accentColor={isActive ? entry.accentColor : '#A9B4A0'}
-        backingColor={isActive ? '#F5F0E7' : '#EFE8DA'}
-        isActive={isActive}
-        onClick={() => onSelect(entry.poseKey)}
-        onPointerOver={() => setHovered(true)}
-        onPointerOut={() => setHovered(false)}
-      />
+      <group scale={[0.62, 0.62, 0.62]}>
+        <Clone
+          object={scene}
+          castShadow
+          receiveShadow
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect(entry.poseKey);
+          }}
+          onPointerOver={() => setHovered(true)}
+          onPointerOut={() => setHovered(false)}
+        />
+      </group>
     </group>
   );
 }
@@ -165,7 +163,10 @@ function PracticeGalleryScene({
       PRACTICE_SCULPTURES.map((sculpture, index) => ({
         poseKey: sculpture.poseKey,
         accentColor: sculpture.accentColor,
-        src: MEDIA_ASSETS.gallery[index]?.src ?? MEDIA_ASSETS.hero.src,
+        modelSrc: `/models/${(MEDIA_ASSETS.gallery[index]?.src ?? MEDIA_ASSETS.hero.src)
+          .split('/')
+          .pop()
+          ?.replace(/\.(png|jpe?g)$/i, '')}.glb`,
         index,
       })),
     []
