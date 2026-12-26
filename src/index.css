@@ -3,32 +3,142 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    /* Exact palette harmonized with public/logo.jpeg (#460F16 maroon + antique gold) */
+    --samatva-bg: #fcf9f4;
+    --samatva-surface: #f5efe4;
+    --samatva-cream: #ebe1d1;
+    --samatva-linen: #dfd2be;
+    --samatva-ink: #2e1418;
+    --samatva-muted: #6e5250;
+    --samatva-burgundy: #4b0f17;
+    --samatva-burgundy-deep: #460f16;
+    --samatva-gold: #b68a67;
+    --samatva-gold-soft: #ddb87b;
+    --samatva-gold-ink: #765322;
+  }
+
   html {
-    scroll-behavior: smooth;
-    background-color: #f5f0e7;
-    color: #23273d;
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background-color: var(--samatva-bg);
+    color: var(--samatva-ink);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(75, 15, 23, 0.22) var(--samatva-bg);
+  }
+
+  body {
+    background-color: var(--samatva-bg);
+    color: var(--samatva-ink);
+    margin: 0;
   }
 
   h1,
   h2,
   h3,
   h4 {
-    font-family: 'Cormorant Garamond', Georgia, serif;
-    color: #303653;
+    font-family: 'Cormorant Garamond', 'Noto Serif', Georgia, serif;
+    color: var(--samatva-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--samatva-burgundy);
+    outline-offset: 3px;
   }
 }
 
-.glass-ivory {
-  background: rgba(245, 240, 231, 0.84);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+html::-webkit-scrollbar {
+  width: 6px;
 }
 
-.perspective-1000 {
-  perspective: 1000px;
+html::-webkit-scrollbar-track {
+  background: var(--samatva-bg);
 }
 
-.preserve-3d {
-  transform-style: preserve-3d;
+html::-webkit-scrollbar-thumb {
+  background-color: rgba(75, 15, 23, 0.22);
+  border-radius: 9999px;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(75, 15, 23, 0.42);
+}
+
+/* Skip link for keyboard navigation */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 60;
+  padding: 0.625rem 1rem;
+  background-color: var(--samatva-burgundy);
+  color: #fcf9f4;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: 9999px;
+  transform: translateY(-200%);
+  transition: transform 180ms ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+@layer utilities {
+  /* Safe-area header padding */
+  .samatva-header-pad {
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+  }
+
+  /* Subtle ivory frosted glass strictly for mobile controls / scrolled header */
+  .samatva-ivory-glass {
+    background: rgba(252, 249, 244, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+}
+
+/* Subtle hairline scroll cue motion */
+@keyframes samatva-breathe-line {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(5px) scaleY(1.1);
+    opacity: 1;
+  }
+}
+
+.samatva-breathe-line {
+  animation: samatva-breathe-line 3.2s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+@keyframes samatva-veil-breath {
+  0%,
+  100% {
+    opacity: 0.74;
+    transform: scale(0.985);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.samatva-veil-breath {
+  animation: samatva-veil-breath 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .samatva-breathe-line,
+  .samatva-veil-breath {
+    animation: none;
+  }
+
+  .skip-link {
+    transition: none;
+  }
 }

@@ -1,0 +1,290 @@
+{
+  "version": "4.0.0",
+  "brandPalette": {
+    "background": "#FCF9F4",
+    "surface": "#F5EFE4",
+    "surfaceMuted": "#EBE1D1",
+    "ink": "#2E1418",
+    "inkMuted": "#6E5250",
+    "accent": "#4B0F17",
+    "accentSoft": "#B68A67",
+    "hairline": "#DFD2BE",
+    "logoBackground": "#460F16"
+  },
+  "categories": [
+    {
+      "id": "backward-bends",
+      "label": "Balancing Backbends",
+      "sanskritLabel": "Pratāna",
+      "description": "Heart-opening single-leg balances built step by step.",
+      "order": 1
+    },
+    {
+      "id": "balancing",
+      "label": "Balancing",
+      "sanskritLabel": "Samatva",
+      "description": "Grounded standing steadiness cultivating calm focus.",
+      "order": 2
+    }
+  ],
+  "hero": {
+    "poster": "/scroll-media/hero/poster.webp",
+    "mobilePoster": "/scroll-media/hero/poster-mobile.webp",
+    "hasAlpha": true,
+    "alt": "Samatva Yoga practitioner smiling in a seated King Pigeon variation wearing black tee with gold lotus emblem.",
+    "width": 947,
+    "height": 1080,
+    "aspectRatio": 0.8769,
+    "focalPoint": {
+      "x": 0.5,
+      "y": 0.45
+    },
+    "objectFit": "contain",
+    "closingPortrait": {
+      "src": "/scroll-media/hero/closing-portrait.webp",
+      "mobileSrc": "/scroll-media/hero/closing-portrait-mobile.webp",
+      "alt": "Samatva Yoga practitioner smiling serenely in seated Mermaid variation.",
+      "width": 947,
+      "height": 1080,
+      "aspectRatio": 0.8769,
+      "focalPoint": {
+        "x": 0.5,
+        "y": 0.45
+      },
+      "objectFit": "contain"
+    }
+  },
+  "asanas": [
+    {
+      "id": "natarajasana",
+      "index": 0,
+      "category": "backward-bends",
+      "sanskritName": "Naṭarājāsana",
+      "englishName": "Lord of the Dance Pose",
+      "summary": "A graceful standing backbend that balances rooted focus with an open heart and sweeping bow arc.",
+      "benefits": [
+        "Opens the chest, shoulders, and hip flexors while building spinal mobility.",
+        "Strengthens the standing leg, ankle, and deep core stabilizers.",
+        "Cultivates poise, concentration, and steady breath under challenge."
+      ],
+      "precautions": [
+        "Keep the standing knee softly unlocked rather than snapping it back.",
+        "Lift through the chest before hinging forward to protect the lower back.",
+        "Use a wall or yoga strap around the back ankle while building flexibility."
+      ],
+      "difficulty": "intermediate",
+      "media": {
+        "strategy": "sequence",
+        "transitionMode": "crossfade-morph",
+        "hasAlpha": true,
+        "frameCount": 4,
+        "frameStartIndex": 1,
+        "fps": 1,
+        "durationSec": 4,
+        "width": 1080,
+        "height": 1080,
+        "mobileWidth": 540,
+        "mobileHeight": 540,
+        "aspectRatio": 1.0,
+        "poster": "/scroll-media/asanas/natarajasana/poster.webp",
+        "mobilePoster": "/scroll-media/asanas/natarajasana/mobile-poster.webp",
+        "reducedMotionFrame": "/scroll-media/asanas/natarajasana/reduced-motion.webp",
+        "framesPattern": "/scroll-media/asanas/natarajasana/desktop/frame_{index:04d}.webp",
+        "mobileFramesPattern": "/scroll-media/asanas/natarajasana/mobile/frame_{index:04d}.webp",
+        "objectFit": "contain",
+        "focalPoint": {
+          "x": 0.5,
+          "y": 0.52
+        },
+        "estimatedBytes": 176432,
+        "mobileEstimatedBytes": 50546
+      },
+      "scroll": {
+        "scrollWeight": 1.85,
+        "recommendedVh": 210,
+        "transitionAfter": "dissolve",
+        "transitionOverlap": 0.1
+      },
+      "steps": [
+        {
+          "id": "natarajasana-01",
+          "stepNumber": 1,
+          "title": "Root & Catch the Back Foot",
+          "sanskritName": "Pāda Grahaṇa",
+          "startFrame": 0,
+          "endFrame": 0,
+          "startProgress": 0.0,
+          "endProgress": 0.0,
+          "why": "Securing the grip while upright anchors your balance and protects the knee before any backbend begins.",
+          "whatToDo": "Shift weight smoothly onto your standing leg, bend the back knee, and hold the inner or outer edge of the lifted foot behind you.",
+          "breathing": "Slow, steady inhale as you stand tall.",
+          "alignment": "Keep both knees close together, hips facing forward, and standing knee softly unlocked.",
+          "phase": "entry"
+        },
+        {
+          "id": "natarajasana-02",
+          "stepNumber": 2,
+          "title": "Raise the Front Arm in Mudra",
+          "sanskritName": "Cin Mudrā Vistāra",
+          "startFrame": 1,
+          "endFrame": 1,
+          "startProgress": 0.3333,
+          "endProgress": 0.3333,
+          "why": "Extending the front arm creates a natural counterweight and locks your gaze on a steady focal point.",
+          "whatToDo": "Float the opposite arm forward at shoulder height with thumb and index finger resting softly together in Chin Mudra.",
+          "breathing": "Inhale to lengthen up through the spine and crown.",
+          "alignment": "Soften both shoulders down away from the ears and fix a calm drishti just beyond your fingertips.",
+          "phase": "transition"
+        },
+        {
+          "id": "natarajasana-03",
+          "stepNumber": 3,
+          "title": "Kick Back & Hinge Gently",
+          "sanskritName": "Dhanu Praveśa",
+          "startFrame": 2,
+          "endFrame": 2,
+          "startProgress": 0.6667,
+          "endProgress": 0.6667,
+          "why": "Pressing the foot actively into the hand opens the shoulder and hip safely while drawing the chest forward.",
+          "whatToDo": "Begin kicking the back foot gently upward and away from the hip while allowing the torso to tip slowly forward.",
+          "breathing": "Unforced exhale as you find balance between push and reach.",
+          "alignment": "Keep the pelvis squared rather than rolling the lifted hip open, and keep the front arm energetic.",
+          "phase": "transition"
+        },
+        {
+          "id": "natarajasana-04",
+          "stepNumber": 4,
+          "title": "Arc into Full Lord of the Dance",
+          "sanskritName": "Pūrṇa Naṭarājāsana",
+          "startFrame": 3,
+          "endFrame": 3,
+          "startProgress": 1.0,
+          "endProgress": 1.0,
+          "why": "Opposing energy — reaching forward while lifting high behind — creates a weightless, sustainable spinal arch.",
+          "whatToDo": "Press the raised thigh higher toward the sky so the back leg forms a bright bow while extending smoothly through the front hand.",
+          "breathing": "Calm, even nasal breaths across the open chest.",
+          "alignment": "Draw the lower ribs softly in, lengthen the neck in line with the spine, and stay grounded through all four corners of the standing foot.",
+          "phase": "hold"
+        }
+      ]
+    },
+    {
+      "id": "vrksasana",
+      "index": 1,
+      "category": "balancing",
+      "sanskritName": "Vṛkṣāsana",
+      "englishName": "Tree Pose",
+      "summary": "A poised standing balance that roots through one leg while rising serenely toward the sky.",
+      "benefits": [
+        "Strengthens the standing ankle, calf, thigh, and stabilizing hip muscles.",
+        "Encourages upright posture, gentle hip opening, and steady focus.",
+        "Calms the nervous system through quiet single-point awareness."
+      ],
+      "precautions": [
+        "Rest the lifted sole on the ankle, calf, or upper inner thigh — never directly on the knee joint.",
+        "Stand near a wall for light fingertip support while building stability.",
+        "Avoid locking the standing knee backward; keep a gentle micro-engagement."
+      ],
+      "difficulty": "beginner",
+      "media": {
+        "strategy": "sequence",
+        "transitionMode": "crossfade-morph",
+        "hasAlpha": true,
+        "frameCount": 4,
+        "frameStartIndex": 1,
+        "fps": 1,
+        "durationSec": 4,
+        "width": 960,
+        "height": 1200,
+        "mobileWidth": 480,
+        "mobileHeight": 600,
+        "aspectRatio": 0.8,
+        "poster": "/scroll-media/asanas/vrksasana/poster.webp",
+        "mobilePoster": "/scroll-media/asanas/vrksasana/mobile-poster.webp",
+        "reducedMotionFrame": "/scroll-media/asanas/vrksasana/reduced-motion.webp",
+        "framesPattern": "/scroll-media/asanas/vrksasana/desktop/frame_{index:04d}.webp",
+        "mobileFramesPattern": "/scroll-media/asanas/vrksasana/mobile/frame_{index:04d}.webp",
+        "objectFit": "contain",
+        "focalPoint": {
+          "x": 0.5,
+          "y": 0.48
+        },
+        "estimatedBytes": 154792,
+        "mobileEstimatedBytes": 43156
+      },
+      "scroll": {
+        "scrollWeight": 1.85,
+        "recommendedVh": 210,
+        "transitionAfter": "dissolve",
+        "transitionOverlap": 0.1
+      },
+      "steps": [
+        {
+          "id": "vrksasana-01",
+          "stepNumber": 1,
+          "title": "Stand Grounded in Samasthiti",
+          "sanskritName": "Samasthiti",
+          "startFrame": 0,
+          "endFrame": 0,
+          "startProgress": 0.0,
+          "endProgress": 0.0,
+          "why": "Even weight across both feet aligns the spine and quiets the mind before you shift onto one leg.",
+          "whatToDo": "Bring your feet together or hip-width apart, rest the arms naturally beside your hips, and feel the whole sole of each foot meet the floor.",
+          "breathing": "One full, unhurried breath in and out through the nose.",
+          "alignment": "Spread your toes wide, lengthen the tailbone slightly down, and let your gaze settle straight ahead.",
+          "phase": "entry"
+        },
+        {
+          "id": "vrksasana-02",
+          "stepNumber": 2,
+          "title": "Place the Sole Against the Inner Thigh",
+          "sanskritName": "Pāda Sthāpana",
+          "startFrame": 1,
+          "endFrame": 1,
+          "startProgress": 0.3333,
+          "endProgress": 0.3333,
+          "why": "Guiding the foot gently above or below the knee creates mutual pressure that stabilizes the hips without straining the joint.",
+          "whatToDo": "Steady one hand on your hip, bend the opposite knee, and guide the lifted sole cleanly against the inner thigh (or calf).",
+          "breathing": "Exhale softly as you set the foot firmly into place.",
+          "alignment": "Press sole and inner thigh evenly toward each other while keeping both hip points facing forward.",
+          "phase": "transition"
+        },
+        {
+          "id": "vrksasana-03",
+          "stepNumber": 3,
+          "title": "Center Palms in Anjali Mudra",
+          "sanskritName": "Añjali Mudrā",
+          "startFrame": 2,
+          "endFrame": 2,
+          "startProgress": 0.6667,
+          "endProgress": 0.6667,
+          "why": "Joining the palms at the sternum brings attention to your midline, steadying sway and calming breath.",
+          "whatToDo": "Once rooted on the standing leg, bring both palms lightly together at the center of your chest.",
+          "breathing": "Smooth, rhythmic nasal breathing at heart height.",
+          "alignment": "Broaden the collarbones, relax the jaw, and allow the standing hip to stay tucked rather than jutting sideways.",
+          "phase": "transition"
+        },
+        {
+          "id": "vrksasana-04",
+          "stepNumber": 4,
+          "title": "Reach Tall Like a Growing Tree",
+          "sanskritName": "Pūrṇa Vṛkṣāsana",
+          "startFrame": 3,
+          "endFrame": 3,
+          "startProgress": 1.0,
+          "endProgress": 1.0,
+          "why": "Lifting the joined palms overhead decompresses the spine and tests calm balance from earth to crown.",
+          "whatToDo": "On an inhale, glide your joined palms overhead until the arms lengthen comfortably around your head.",
+          "breathing": "Inhale gently upward; soften shoulders on every exhale.",
+          "alignment": "Root firmly through the big-toe mound and heel of the standing foot while floating upward through the fingertips.",
+          "phase": "hold"
+        }
+      ]
+    }
+  ],
+  "totalFrames": 8,
+  "totalEstimatedBytes": 331224,
+  "mobileTotalEstimatedBytes": 93702,
+  "generatedAt": "2026-12-25",
+  "notes": "Generated from uploaded public/ cutouts with watermark removal, foot-pinning alignment, anatomical scale matching, and 2.5D depth maps."
+}

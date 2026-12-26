@@ -4,20 +4,29 @@ export default {
   theme: {
     extend: {
       colors: {
-        'indigo-deep': '#303653',
-        ivory: '#F5F0E7',
-        terracotta: '#C4775B',
-        'sage-soft': '#A9B4A0',
-        ink: '#23273D',
+        // Light-theme Samatva Yoga tokens harmonized with public/logo.jpeg
+        samatva: {
+          bg: 'var(--samatva-bg)',
+          surface: 'var(--samatva-surface)',
+          cream: 'var(--samatva-cream)',
+          linen: 'var(--samatva-linen)',
+          ink: 'var(--samatva-ink)',
+          muted: 'var(--samatva-muted)',
+          burgundy: 'var(--samatva-burgundy)',
+          'burgundy-deep': 'var(--samatva-burgundy-deep)',
+          gold: 'var(--samatva-gold)',
+          'gold-soft': 'var(--samatva-gold-soft)',
+          'gold-ink': 'var(--samatva-gold-ink)',
+        },
       },
       fontFamily: {
-        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-        devanagari: ['"Noto Serif Devanagari"', 'serif'],
+        serif: ['"Cormorant Garamond"', '"Noto Serif"', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        devanagari: ['"Noto Serif Devanagari"', '"Cormorant Garamond"', 'serif'],
       },
       boxShadow: {
-        soft: '0 18px 50px -18px rgba(48, 54, 83, 0.16)',
-        glow: '0 22px 60px -20px rgba(196, 119, 91, 0.35)',
+        soft: '0 18px 50px -22px rgba(58, 22, 24, 0.14)',
+        medallion: '0 10px 28px -12px rgba(58, 12, 16, 0.28)',
       },
     },
   },

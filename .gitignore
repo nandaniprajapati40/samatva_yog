@@ -24,3 +24,23 @@ npm-debug.log*
 
 # Local tooling / superpowers scratch
 .superpowers/
+
+# Samatva Motion Capture heavy assets, external clones, and generated artifacts
+samatva-motion/external/
+samatva-motion/models/
+samatva-motion/input/videos/*.mp4
+samatva-motion/input/videos/*.mov
+samatva-motion/input/videos/*.avi
+samatva-motion/input/videos/*.mkv
+samatva-motion/input/videos/*.webm
+samatva-motion/input/photos/*
+!samatva-motion/input/**/.gitkeep
+samatva-motion/extracted/
+samatva-motion/refined/
+samatva-motion/blender/projects/*.blend
+samatva-motion/blender/projects/*.blend1
+samatva-motion/web/animations/
+samatva-motion/previews/
+samatva-motion/logs/
+**/__pycache__/
+*.pyc
