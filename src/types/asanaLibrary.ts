@@ -154,8 +154,26 @@ export interface AsanaEntry {
   steps: AsanaInstructionStep[];
 }
 
+export interface Hero3DModelConfig {
+  /** Public URL to the rigged/animated `.glb` character model. */
+  src: string;
+  /** Auto-play the embedded glTF animation clip when present (default `true`). */
+  autoPlay?: boolean;
+  /** Optional specific animation clip name to play instead of the first clip. */
+  clipName?: string;
+  /** Optional scale override; when omitted the model height is normalized automatically. */
+  scale?: number;
+  /** Enable horizontal drag-to-orbit camera controls (zoom stays disabled). Default `true`. */
+  enableOrbit?: boolean;
+  /** Tone-mapping exposure multiplier (default `1.0`). */
+  exposure?: number;
+  /** Optional accessible label describing the interactive 3D pose. */
+  alt?: string;
+}
+
 export interface AsanaHeroMetadata extends ScrollHeroAsset {
   hasAlpha?: boolean;
+  model3d?: Hero3DModelConfig;
 }
 
 /**

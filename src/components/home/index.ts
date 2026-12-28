@@ -1,6 +1,7 @@
 export { LogoMedallion } from './LogoMedallion';
 export { HomeHeader } from './HomeHeader';
 export { HeroPoster } from './HeroPoster';
+export { YoginiModelStage } from './YoginiModelStage';
 export { CategoryFilterBar } from './CategoryFilterBar';
 export { AsanaSection } from './AsanaSection';
 export { AsanaInstructionPanel } from './AsanaInstructionPanel';

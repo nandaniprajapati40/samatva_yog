@@ -55,12 +55,32 @@ export function ClosingQuiet({
               style={{ y: portraitY, scale: portraitScale }}
               className="relative mb-5 flex shrink-0 items-center justify-center lg:mb-0"
             >
-              <div
+              <motion.div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_58%,rgba(252,249,244,0.85)_0%,rgba(245,239,228,0)_68%)]"
+                animate={
+                  isMotionPaused
+                    ? { opacity: 0.72, scale: 1 }
+                    : { opacity: [0.62, 0.92, 0.62], scale: [0.97, 1.04, 0.97] }
+                }
+                transition={{
+                  duration: 4.8,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                }}
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_58%,rgba(252,249,244,0.88)_0%,rgba(245,239,228,0)_68%)]"
               />
               {featuredHasAlpha ? (
-                <div
+                <motion.div
+                  animate={
+                    isMotionPaused
+                      ? { y: 0, scale: 1 }
+                      : { y: [0, -6, 0], scale: [1, 1.018, 1] }
+                  }
+                  transition={{
+                    duration: 4.2,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                  }}
                   className="relative z-10 h-[38svh] max-h-[340px] sm:h-[44svh] sm:max-h-[400px] lg:h-[62svh] lg:max-h-[520px]"
                   style={{ aspectRatio: featuredAspectRatio }}
                 >
@@ -76,7 +96,7 @@ export function ClosingQuiet({
                       className="h-full w-full select-none object-contain object-bottom lg:object-center"
                     />
                   </picture>
-                </div>
+                </motion.div>
               ) : (
                 <div className="relative z-10 inline-block border border-samatva-linen bg-white p-2 shadow-soft sm:p-2.5">
                   <div

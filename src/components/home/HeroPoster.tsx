@@ -1,6 +1,7 @@
-import { useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import type { AsanaHeroMetadata } from '../../types/asanaLibrary';
+import { YoginiModelStage } from './YoginiModelStage';
 
 export interface HeroPosterProps {
   hero: AsanaHeroMetadata | null;
@@ -24,6 +25,49 @@ export function HeroPoster({
   onPosterReady,
 }: HeroPosterProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const modelSrc = hero?.model3d?.src ?? null;
+
+  const [modelAvailable, setModelAvailable] = useState(false);
+  const [modelReady, setModelReady] = useState(false);
+  const [modelFailed, setModelFailed] = useState(false);
+
+  // Verify the .glb actually exists (and is not a Vite/SPA HTML fallback).
+  useEffect(() => {
+    setModelAvailable(false);
+    setModelReady(false);
+    setModelFailed(false);
+
+    if (!modelSrc || typeof fetch !== 'function') {
+      return;
+    }
+
+    const controller = new AbortController();
+    fetch(modelSrc, { method: 'HEAD', signal: controller.signal })
+      .then((res) => {
+        const contentType = res.headers.get('content-type') ?? '';
+        const isBinaryModel = res.ok && !contentType.toLowerCase().includes('text/html');
+        if (isBinaryModel) {
+          setModelAvailable(true);
+        }
+      })
+      .catch(() => {
+        // Silent fallback to poster.webp when the .glb is missing or offline.
+      });
+
+    return () => controller.abort();
+  }, [modelSrc]);
+
+  const handleModelReady = useCallback(() => {
+    setModelReady(true);
+    onPosterReady?.();
+  }, [onPosterReady]);
+
+  const handleModelError = useCallback(() => {
+    setModelFailed(true);
+    setModelReady(false);
+  }, []);
+
+  const show3DStage = Boolean(hero?.model3d && modelAvailable && !modelFailed);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -51,14 +95,39 @@ export function HeroPoster({
           transition={{ duration: isMotionPaused ? 0 : 0.95, ease: EDITORIAL_EASE }}
           className="relative order-1 flex w-full flex-1 items-center justify-center lg:order-2 lg:h-[82svh]"
         >
-          {/* Whisper-soft organic ivory aura behind the practitioner */}
-          <div
+          {/* Whisper-soft organic breathing ivory aura behind the practitioner */}
+          <motion.div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_58%,rgba(245,239,228,0.82)_0%,rgba(252,249,244,0)_68%)]"
+            animate={
+              isMotionPaused
+                ? { opacity: 0.78, scale: 1 }
+                : { opacity: [0.62, 0.95, 0.62], scale: [0.97, 1.045, 0.97] }
+            }
+            transition={{
+              duration: 4.8,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_58%,rgba(245,239,228,0.88)_0%,rgba(252,249,244,0)_68%)]"
           />
 
           {hero?.poster && (
-            <picture className="relative z-10 flex h-[48svh] max-h-[430px] w-full items-end justify-center sm:h-[52svh] sm:max-h-[490px] lg:h-full lg:max-h-[82svh] lg:items-center">
+            <motion.picture
+              aria-hidden={show3DStage && modelReady ? true : undefined}
+              animate={
+                isMotionPaused
+                  ? { y: 0, scale: 1 }
+                  : { y: [0, -6, 0], scale: [1, 1.018, 1] }
+              }
+              transition={{
+                duration: 4.2,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+              className={`relative z-10 flex h-[48svh] max-h-[430px] w-full items-end justify-center transition-opacity duration-500 sm:h-[52svh] sm:max-h-[490px] lg:h-full lg:max-h-[82svh] lg:items-center ${
+                show3DStage && modelReady ? 'pointer-events-none opacity-0' : 'opacity-100'
+              }`}
+            >
               {hero.mobilePoster && (
                 <source media="(max-width: 767px)" srcSet={hero.mobilePoster} />
               )}
@@ -73,7 +142,22 @@ export function HeroPoster({
                 onError={onPosterReady}
                 className="h-full w-auto max-w-full select-none object-contain object-bottom lg:object-center"
               />
-            </picture>
+            </motion.picture>
+          )}
+
+          {show3DStage && hero?.model3d && (
+            <div
+              className={`absolute inset-0 z-20 transition-opacity duration-700 ${
+                modelReady ? 'opacity-100' : 'pointer-events-none opacity-0'
+              }`}
+            >
+              <YoginiModelStage
+                config={hero.model3d}
+                isMotionPaused={isMotionPaused}
+                onReady={handleModelReady}
+                onError={handleModelError}
+              />
+            </div>
           )}
         </motion.div>
 

@@ -340,7 +340,7 @@ describe('Samatva Yoga Phase 2 Transparent Asana Library Homepage', () => {
     expect(panel.textContent).not.toMatch(/advanced\s*advanced/i);
   });
 
-  it('supports clicking steps in AsanaStepIndicator and toggling collapsible Benefits & precautions', () => {
+  it('toggles collapsible Benefits & precautions cleanly', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <MotionProvider initialPaused={false}>
@@ -348,13 +348,6 @@ describe('Samatva Yoga Phase 2 Transparent Asana Library Homepage', () => {
         </MotionProvider>
       </MemoryRouter>
     );
-
-    const step2Btn = screen.getByRole('button', { name: /step 02: lift foot and join palms/i });
-    fireEvent.click(step2Btn);
-    expect(scrollToAsanaSpy).toHaveBeenCalledWith('vrksasana', {
-      stepNumber: 2,
-      immediate: false,
-    });
 
     const notesBtn = within(screen.getByTestId('asana-panel-vrksasana')).getByRole('button', {
       name: /benefits & precautions/i,

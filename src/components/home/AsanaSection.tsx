@@ -1,17 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   TransparentYogaPlayer,
   computeAsanaScrollVh,
-  useScrollEngine,
+  formatAsanaFrameUrl,
 } from '../scroll';
 import type {
   ActiveAsanaState,
   AsanaEntry,
-  AsanaInstructionStep,
 } from '../../types/asanaLibrary';
 import { AsanaInstructionPanel } from './AsanaInstructionPanel';
-import { AsanaStepIndicator } from './AsanaStepIndicator';
 
 export interface AsanaSectionProps {
   asana: AsanaEntry;
@@ -26,6 +24,7 @@ export interface AsanaSectionProps {
 }
 
 const SECTION_EASE = [0.22, 1, 0.36, 1] as const;
+const STEP_DURATION_MS = 1400;
 
 function resolvePeakStepIndex(asana: AsanaEntry): number {
   const holdIdx = asana.steps.findIndex((step) => step.phase === 'hold');
@@ -35,7 +34,8 @@ function resolvePeakStepIndex(asana: AsanaEntry): number {
 
 /**
  * Reusable pinned/sticky editorial section for real-photo asana sequences
- * in `library.json`, smoothly crossfading between aligned steps on scroll.
+ * in `library.json`. Combines all steps into a single looping video-like
+ * sequence while keeping every step intact and synchronized.
  */
 export function AsanaSection({
   asana,
@@ -47,15 +47,21 @@ export function AsanaSection({
   onHeroPosterReady,
 }: AsanaSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const { scrollToAsana } = useScrollEngine();
 
   const isReduced = isMotionPaused;
   const peakStepIndex = resolvePeakStepIndex(asana);
   const initialIndex = isReduced ? peakStepIndex : 0;
+  const totalSteps = Math.max(1, asana.steps.length);
 
   const [activeStepIndex, setActiveStepIndex] = useState(initialIndex);
-  const [asanaProgress, setAsanaProgress] = useState(isReduced ? 0.5 : 0);
   const [scrollDirection, setScrollDirection] = useState<1 | -1 | 0>(1);
+  const [isInView, setIsInView] = useState(isFirst);
+  const loopClockRef = useRef<number | null>(null);
+  const loopElapsedRef = useRef(0);
+
+  const isSparse = asana.media.frameCount <= 12;
+  const isVideoMode =
+    !isReduced && isInView && isSparse && asana.steps.length > 1;
 
   useEffect(() => {
     if (isReduced) {
@@ -63,28 +69,61 @@ export function AsanaSection({
     }
   }, [isReduced, peakStepIndex]);
 
-  const isSparse = asana.media.frameCount <= 12;
   const defaultVhPerUnit = isSparse ? 150 : 175;
   const travelVh = isReduced ? 0 : computeAsanaScrollVh(asana, defaultVhPerUnit);
   const activeStep = asana.steps[activeStepIndex] ?? asana.steps[0] ?? null;
 
   useEffect(() => {
     const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined' || !onBecomeActive) return;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          setIsInView(entry.isIntersecting);
+          if (entry.isIntersecting && onBecomeActive) {
             onBecomeActive(asanaIndex);
           }
         }
       },
-      { rootMargin: '-45% 0px -45% 0px', threshold: 0 }
+      { rootMargin: '-25% 0px -25% 0px', threshold: 0 }
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, [asanaIndex, onBecomeActive]);
+
+  // Combined 4-step continuous video-like loop synced with the active step indicator.
+  useEffect(() => {
+    if (!isVideoMode) {
+      loopClockRef.current = null;
+      return;
+    }
+
+    const totalDuration = totalSteps * STEP_DURATION_MS;
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      if (loopClockRef.current === null) {
+        loopClockRef.current = now - loopElapsedRef.current;
+      }
+      const elapsed = (now - loopClockRef.current) % totalDuration;
+      loopElapsedRef.current = elapsed;
+
+      const stepFloat = elapsed / STEP_DURATION_MS;
+      const nextStepIdx = Math.min(totalSteps - 1, Math.floor(stepFloat));
+
+      setActiveStepIndex((prev) => (prev === nextStepIdx ? prev : nextStepIdx));
+      setScrollDirection(1);
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      loopClockRef.current = null;
+    };
+  }, [isVideoMode, totalSteps]);
 
   const handleStateChange = useCallback(
     (state: ActiveAsanaState) => {
@@ -98,30 +137,42 @@ export function AsanaSection({
           prev === state.scrollDirection ? prev : state.scrollDirection
         );
       }
-      setAsanaProgress((prev) =>
-        Math.abs(prev - state.progress) < 0.0015 ? prev : state.progress
-      );
 
       const nextIdx = Math.max(0, state.activeStepIndex);
       setActiveStepIndex((prev) => (prev === nextIdx ? prev : nextIdx));
+      loopElapsedRef.current = nextIdx * STEP_DURATION_MS;
+      loopClockRef.current = null;
     },
     [asanaIndex, isReduced, onBecomeActive]
   );
 
-  const handleSelectStep = useCallback(
-    (step: AsanaInstructionStep, index: number) => {
-      setScrollDirection(index >= activeStepIndex ? 1 : -1);
-      setActiveStepIndex(index);
-      if (isReduced) return;
-      scrollToAsana(asana.id, {
-        stepNumber: step.stepNumber,
-        immediate: false,
-      });
-    },
-    [activeStepIndex, asana.id, isReduced, scrollToAsana]
-  );
-
   const auraShiftY = 58 + (activeStepIndex % 2 === 0 ? -3 : 3);
+  const controlledVideoProgress =
+    isVideoMode && totalSteps > 1 ? activeStepIndex / (totalSteps - 1) : undefined;
+
+  // Preload sparse frame URLs so looping video transitions are instant with zero blink.
+  const sparseFrameUrls = useMemo(() => {
+    if (!isSparse || asana.media.frameCount <= 0) return [];
+    const urls: string[] = [];
+    for (let i = 0; i < asana.media.frameCount; i += 1) {
+      urls.push(formatAsanaFrameUrl(asana, i, false));
+    }
+    return urls;
+  }, [asana, isSparse]);
+
+  useEffect(() => {
+    if (typeof Image === 'undefined' || sparseFrameUrls.length === 0) return;
+    for (const url of sparseFrameUrls) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+    }
+  }, [sparseFrameUrls]);
+
+  const activeFrameUrl =
+    sparseFrameUrls.length > 0
+      ? sparseFrameUrls[Math.min(activeStepIndex, sparseFrameUrls.length - 1)]
+      : asana.media.poster;
 
   return (
     <section
@@ -154,19 +205,50 @@ export function AsanaSection({
               }}
             />
             <div className="relative z-10 h-full w-full">
-              <TransparentYogaPlayer
-                asana={asana}
-                triggerRef={sectionRef}
-                eager={isFirst}
-                lazyRootMargin="90% 0px"
-                scrub={0.1}
-                objectFit="contain"
-                reducedMotion={isReduced}
-                onStateChange={handleStateChange}
-                onReady={isFirst ? onHeroPosterReady : undefined}
-                className="h-full w-full"
-                stageClassName="h-full w-full"
-              />
+              {isSparse && !isReduced && sparseFrameUrls.length > 1 ? (
+                <motion.div
+                  className="relative flex h-full w-full items-center justify-center overflow-hidden"
+                  animate={{
+                    y: [0, -5, 0],
+                    scale: [1, 1.016, 1],
+                  }}
+                  transition={{
+                    duration: 2.8,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                  }}
+                >
+                  <AnimatePresence mode="sync" initial={false}>
+                    <motion.img
+                      key={`${asana.id}-${activeStepIndex}`}
+                      src={activeFrameUrl}
+                      alt={`${asana.sanskritName} — ${activeStep?.title ?? asana.englishName}`}
+                      initial={{ opacity: 0, scale: 0.992, y: 6 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 1.008, y: -4 }}
+                      transition={{ duration: 0.42, ease: [0.33, 1, 0.68, 1] }}
+                      draggable={false}
+                      onLoad={isFirst ? onHeroPosterReady : undefined}
+                      className="pointer-events-none absolute inset-0 h-full w-full select-none object-contain"
+                    />
+                  </AnimatePresence>
+                </motion.div>
+              ) : (
+                <TransparentYogaPlayer
+                  asana={asana}
+                  progress={controlledVideoProgress}
+                  triggerRef={sectionRef}
+                  eager={isFirst}
+                  lazyRootMargin="90% 0px"
+                  scrub={0.1}
+                  objectFit="contain"
+                  reducedMotion={isReduced}
+                  onStateChange={handleStateChange}
+                  onReady={isFirst ? onHeroPosterReady : undefined}
+                  className="h-full w-full"
+                  stageClassName="h-full w-full"
+                />
+              )}
             </div>
           </div>
 
@@ -182,17 +264,6 @@ export function AsanaSection({
               isMotionPaused={isReduced}
               className="order-2 lg:order-1"
             />
-
-            {asana.steps.length > 1 && (
-              <AsanaStepIndicator
-                steps={asana.steps}
-                activeStepIndex={activeStepIndex}
-                asanaProgress={asanaProgress}
-                isMotionPaused={isReduced}
-                onSelectStep={handleSelectStep}
-                className="order-1 mb-2 lg:order-2 lg:mb-0 lg:mt-7"
-              />
-            )}
           </div>
         </motion.div>
       </div>

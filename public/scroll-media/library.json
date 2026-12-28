@@ -40,6 +40,13 @@
       "y": 0.45
     },
     "objectFit": "contain",
+    "model3d": {
+      "src": "/models/yogini.glb",
+      "autoPlay": true,
+      "enableOrbit": true,
+      "exposure": 1.0,
+      "alt": "Interactive 3D Samatva Yoga practitioner in seated King Pigeon variation."
+    },
     "closingPortrait": {
       "src": "/scroll-media/hero/closing-portrait.webp",
       "mobileSrc": "/scroll-media/hero/closing-portrait-mobile.webp",
@@ -75,7 +82,7 @@
       "difficulty": "intermediate",
       "media": {
         "strategy": "sequence",
-        "transitionMode": "crossfade-morph",
+        "transitionMode": "sequence",
         "hasAlpha": true,
         "frameCount": 4,
         "frameStartIndex": 1,
@@ -188,7 +195,7 @@
       "difficulty": "beginner",
       "media": {
         "strategy": "sequence",
-        "transitionMode": "crossfade-morph",
+        "transitionMode": "sequence",
         "hasAlpha": true,
         "frameCount": 4,
         "frameStartIndex": 1,
