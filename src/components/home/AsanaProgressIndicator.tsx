@@ -8,9 +8,8 @@ export interface AsanaProgressIndicatorProps {
 }
 
 /**
- * Scalable right-margin rail showing position across any number of verified
- * asanas (compact dots + hover/active label; switches to clean numeric window
- * when library exceeds 12 asanas).
+ * Quiet right-edge position rail for jumping between pose sections on desktop.
+ * Uses solid white labels (no glass blur) and maroon/neutral text (no gold text on white).
  */
 export function AsanaProgressIndicator({
   asanas,
@@ -27,11 +26,11 @@ export function AsanaProgressIndicator({
   return (
     <nav
       aria-label="Asana library progress"
-      className={`fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end transition-opacity duration-500 xl:right-8 lg:flex ${
+      className={`fixed right-4 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end transition-opacity duration-300 xl:right-6 lg:flex ${
         visible ? 'opacity-100' : 'pointer-events-none opacity-0'
       }`}
     >
-      <p className="mb-3 text-[0.6875rem] font-medium tabular-nums tracking-[0.08em] text-samatva-gold-ink">
+      <p className="mb-3 text-[0.6875rem] font-medium tabular-nums tracking-[0.08em] text-samatva-muted">
         {String(clamped + 1).padStart(2, '0')} / {String(asanas.length).padStart(2, '0')}
       </p>
 
@@ -45,29 +44,25 @@ export function AsanaProgressIndicator({
                 onClick={() => onJumpToAsana(asana, index)}
                 aria-current={isActive ? 'step' : undefined}
                 aria-label={`Jump to asana ${index + 1} of ${asanas.length}: ${asana.sanskritName} (${asana.englishName})`}
-                className={`group flex items-center gap-2.5 rounded-full pl-2 pr-1 focus-visible:outline-samatva-burgundy ${
-                  compactMode ? 'min-h-[16px]' : 'min-h-[26px]'
-                }`}
+                className="group flex min-h-[32px] items-center gap-2 rounded-full pl-2 pr-1"
               >
                 <span
-                  className={`whitespace-nowrap rounded-full bg-samatva-bg/92 px-2 py-0.5 font-serif text-[0.8rem] italic backdrop-blur-sm transition-all duration-300 ${
+                  className={`whitespace-nowrap rounded-full border border-samatva-linen bg-samatva-bg px-2.5 py-0.5 font-serif text-[0.85rem] italic transition-opacity duration-200 ${
                     isActive
                       ? 'font-medium text-samatva-burgundy opacity-100'
-                      : 'pointer-events-none translate-x-1 text-samatva-muted opacity-0 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100'
+                      : 'pointer-events-none text-samatva-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
                   }`}
                 >
                   {asana.sanskritName}
                 </span>
                 <span
                   aria-hidden="true"
-                  className={`block rounded-full transition-all duration-300 ${
+                  className={`block rounded-full transition-colors duration-200 ${
                     isActive
-                      ? 'h-5 w-[2.5px] bg-samatva-burgundy'
+                      ? 'h-5 w-[3px] bg-samatva-burgundy'
                       : index < clamped
-                        ? 'h-2 w-[2px] bg-samatva-gold'
-                        : compactMode
-                          ? 'h-1.5 w-[2px] bg-samatva-ink/20 group-hover:h-3 group-hover:bg-samatva-gold-ink'
-                          : 'h-2.5 w-[2px] bg-samatva-ink/25 group-hover:h-3.5 group-hover:bg-samatva-gold-ink'
+                        ? 'h-2.5 w-[2px] bg-samatva-gold'
+                        : 'h-2.5 w-[2px] bg-samatva-linen group-hover:bg-samatva-burgundy/60'
                   }`}
                 />
               </button>

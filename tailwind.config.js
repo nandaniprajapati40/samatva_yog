@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Light-theme Samatva Yoga tokens harmonized with public/logo.jpeg
+        // Three-color Samatva Yoga palette: white, maroon, and restrained warm gold (rules/details only)
         samatva: {
           bg: 'var(--samatva-bg)',
           surface: 'var(--samatva-surface)',
@@ -16,17 +16,11 @@ export default {
           'burgundy-deep': 'var(--samatva-burgundy-deep)',
           gold: 'var(--samatva-gold)',
           'gold-soft': 'var(--samatva-gold-soft)',
-          'gold-ink': 'var(--samatva-gold-ink)',
         },
       },
       fontFamily: {
-        serif: ['"Cormorant Garamond"', '"Noto Serif"', 'Georgia', 'serif'],
+        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
         sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
-        devanagari: ['"Noto Serif Devanagari"', '"Cormorant Garamond"', 'serif'],
-      },
-      boxShadow: {
-        soft: '0 18px 50px -22px rgba(58, 22, 24, 0.14)',
-        medallion: '0 10px 28px -12px rgba(58, 12, 16, 0.28)',
       },
     },
   },

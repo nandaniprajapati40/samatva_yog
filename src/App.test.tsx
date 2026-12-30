@@ -12,16 +12,16 @@ import { AppRoutes } from './App';
 import { MotionProvider } from './context/MotionContext';
 
 const MOCK_LIBRARY: AsanaLibraryManifest = {
-  version: '2.0.0',
+  version: '4.0.0',
   brandPalette: {
-    background: '#FCF9F4',
-    surface: '#F5EFE4',
-    surfaceMuted: '#EBE1D1',
-    ink: '#2E1418',
-    inkMuted: '#6E5250',
+    background: '#FFFFFF',
+    surface: '#FAF8F7',
+    surfaceMuted: '#F3EEEE',
+    ink: '#2B1115',
+    inkMuted: '#5F4A4D',
     accent: '#4B0F17',
-    accentSoft: '#B68A67',
-    hairline: '#DFD2BE',
+    accentSoft: '#B58E4F',
+    hairline: '#E5DCDD',
     logoBackground: '#460F16',
   },
   categories: [
@@ -32,16 +32,16 @@ const MOCK_LIBRARY: AsanaLibraryManifest = {
   hero: {
     poster: '/scroll-media/hero/poster.webp',
     hasAlpha: true,
-    alt: 'Real Samatva Yoga practitioner standing transparently on ivory',
-    width: 648,
-    height: 1152,
-    aspectRatio: 0.5625,
+    alt: 'Real Samatva Yoga practitioner portrait on white',
+    width: 947,
+    height: 1080,
+    aspectRatio: 0.8769,
     closingPortrait: {
       src: '/scroll-media/hero/closing-portrait.webp',
-      alt: 'Real Samatva Yoga closing portrait',
-      width: 1080,
-      height: 1440,
-      aspectRatio: 0.75,
+      alt: 'Real Samatva Yoga closing seated portrait',
+      width: 947,
+      height: 1080,
+      aspectRatio: 0.8769,
     },
   },
   asanas: [
@@ -75,6 +75,7 @@ const MOCK_LIBRARY: AsanaLibraryManifest = {
           endFrame: 29,
           startProgress: 0,
           endProgress: 0.33,
+          why: 'Grounding evenly steadies your base before lifting.',
           whatToDo: 'Shift weight calmly onto one foot.',
           breathing: 'Steady inhale.',
           alignment: 'Keep hips level and gaze soft.',
@@ -88,6 +89,7 @@ const MOCK_LIBRARY: AsanaLibraryManifest = {
           endFrame: 59,
           startProgress: 0.33,
           endProgress: 0.66,
+          why: 'Mutual pressure stabilizes the hip safely.',
           whatToDo: 'Rest sole against calf or inner thigh.',
           breathing: 'Slow exhale as shoulders soften.',
           alignment: 'Lengthen crown toward the sky.',
@@ -101,6 +103,7 @@ const MOCK_LIBRARY: AsanaLibraryManifest = {
           endFrame: 89,
           startProgress: 0.66,
           endProgress: 1,
+          why: 'Descending with control builds balance.',
           whatToDo: 'Release hands and lower foot gently.',
           breathing: 'Complete the exhale.',
           alignment: 'Notice both feet grounded evenly.',
@@ -138,6 +141,7 @@ const MOCK_LIBRARY: AsanaLibraryManifest = {
           endFrame: 29,
           startProgress: 0,
           endProgress: 0.5,
+          why: 'Parallel feet align the ankles and knees.',
           whatToDo: 'Ground evenly across all four corners.',
           breathing: 'Natural rhythmic breath.',
           alignment: 'Stack ribs over pelvis.',
@@ -151,9 +155,104 @@ const MOCK_LIBRARY: AsanaLibraryManifest = {
           endFrame: 59,
           startProgress: 0.5,
           endProgress: 1,
+          why: 'Quiet posture settles the breath.',
           whatToDo: 'Relax jaw and palms by your sides.',
           breathing: 'Slow, even exhale.',
           alignment: 'Head poised lightly over shoulders.',
+          phase: 'hold',
+        },
+      ],
+    },
+  ],
+};
+
+const SPARSE_LIBRARY: AsanaLibraryManifest = {
+  ...MOCK_LIBRARY,
+  categories: [
+    { id: 'backward-bends', label: 'Balancing Backbends', order: 1 },
+    { id: 'balancing', label: 'Balancing', order: 2 },
+  ],
+  asanas: [
+    {
+      id: 'natarajasana',
+      index: 0,
+      category: 'backward-bends',
+      sanskritName: 'Naṭarājāsana',
+      englishName: 'Lord of the Dance Pose',
+      summary: 'A graceful standing backbend built step by step.',
+      benefits: ['Opens the chest and shoulders.'],
+      precautions: ['Keep the standing knee softly unlocked.'],
+      difficulty: 'intermediate',
+      media: {
+        strategy: 'sequence',
+        transitionMode: 'sequence',
+        hasAlpha: true,
+        frameCount: 4,
+        frameStartIndex: 1,
+        fps: 1,
+        width: 1080,
+        height: 1080,
+        aspectRatio: 1,
+        poster: '/scroll-media/asanas/natarajasana/poster.webp',
+        framesPattern: '/scroll-media/asanas/natarajasana/desktop/frame_{index:04d}.webp',
+        mobileFramesPattern: '/scroll-media/asanas/natarajasana/mobile/frame_{index:04d}.webp',
+      },
+      scroll: { scrollWeight: 1.85, recommendedVh: 210 },
+      steps: [
+        {
+          id: 'n-1',
+          stepNumber: 1,
+          title: 'Root & Catch the Back Foot',
+          startFrame: 0,
+          endFrame: 0,
+          startProgress: 0,
+          endProgress: 0,
+          why: 'Anchors balance before bending.',
+          whatToDo: 'Hold the lifted foot behind you.',
+          breathing: 'Slow inhale.',
+          alignment: 'Keep hips facing forward.',
+          phase: 'entry',
+        },
+        {
+          id: 'n-2',
+          stepNumber: 2,
+          title: 'Raise the Front Arm in Mudra',
+          startFrame: 1,
+          endFrame: 1,
+          startProgress: 0.3333,
+          endProgress: 0.3333,
+          why: 'Creates a counterweight.',
+          whatToDo: 'Extend opposite arm forward.',
+          breathing: 'Inhale to lengthen.',
+          alignment: 'Soften shoulders down.',
+          phase: 'transition',
+        },
+        {
+          id: 'n-3',
+          stepNumber: 3,
+          title: 'Kick Back & Hinge Gently',
+          startFrame: 2,
+          endFrame: 2,
+          startProgress: 0.6667,
+          endProgress: 0.6667,
+          why: 'Opens the shoulder safely.',
+          whatToDo: 'Kick the back foot gently upward.',
+          breathing: 'Unforced exhale.',
+          alignment: 'Keep pelvis squared.',
+          phase: 'transition',
+        },
+        {
+          id: 'n-4',
+          stepNumber: 4,
+          title: 'Arc into Full Lord of the Dance',
+          startFrame: 3,
+          endFrame: 3,
+          startProgress: 1,
+          endProgress: 1,
+          why: 'Balanced opposing reach.',
+          whatToDo: 'Lift raised thigh higher.',
+          breathing: 'Calm even breaths.',
+          alignment: 'Draw lower ribs softly in.',
           phase: 'hold',
         },
       ],
@@ -207,6 +306,8 @@ vi.mock('./components/scroll', () => ({
   }),
   computeAsanaScrollVh: (asana: AsanaEntry, defaultVh = 175) =>
     Math.round((asana.scroll?.scrollWeight ?? 1) * defaultVh),
+  formatAsanaFrameUrl: (asana: AsanaEntry, idx: number) =>
+    `/scroll-media/asanas/${asana.id}/desktop/frame_${String(idx + 1).padStart(4, '0')}.webp`,
   TransparentYogaPlayer: (props: TransparentYogaPlayerProps) => {
     useEffect(() => {
       if (props.onStateChange) {
@@ -229,7 +330,7 @@ vi.mock('./components/scroll', () => ({
   },
 }));
 
-describe('Samatva Yoga Phase 2 Transparent Asana Library Homepage', () => {
+describe('Samatva Yoga website', () => {
   beforeEach(() => {
     scrollToSpy.mockClear();
     scrollToAsanaSpy.mockClear();
@@ -243,7 +344,7 @@ describe('Samatva Yoga Phase 2 Transparent Asana Library Homepage', () => {
     };
   });
 
-  it('renders transparent hero, real logo emblems, dynamic asanas, closing cutout, and zero forbidden sections', () => {
+  it('renders header/hero/footer cropped logos, real cutouts, poses, and studio placeholder sections', () => {
     const { container } = render(
       <MemoryRouter initialEntries={['/']}>
         <MotionProvider initialPaused={false}>
@@ -254,25 +355,29 @@ describe('Samatva Yoga Phase 2 Transparent Asana Library Homepage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: /^Samatva Yoga$/i })).toBeInTheDocument();
     expect(container.querySelector('img[src="/scroll-media/hero/poster.webp"]')).toBeInTheDocument();
+    expect(container.querySelector('img[src="/scroll-media/hero/closing-portrait.webp"]')).toBeInTheDocument();
     expect(screen.getByTestId('mock-player-vrksasana')).toHaveAttribute('data-has-alpha', 'true');
     expect(screen.getByTestId('mock-player-vrksasana')).toHaveAttribute('data-eager', 'true');
     expect(screen.getByTestId('mock-player-tadasana')).toHaveAttribute('data-eager', 'false');
 
-    const logoImgs = Array.from(container.querySelectorAll('img')).filter((img) =>
-      img.getAttribute('src')?.includes('/logo.jpeg')
-    );
-    expect(logoImgs.length).toBeGreaterThanOrEqual(2);
+    // Exact sparkle-free cropped logo assets used across header, hero, footer, and loading veil
+    const markImgs = container.querySelectorAll('img[src="/logo-mark.png"]');
+    const fullImgs = container.querySelectorAll('img[src="/logo-full.png"]');
+    expect(markImgs.length).toBeGreaterThanOrEqual(1);
+    expect(fullImgs.length).toBe(2); // hero + footer
 
-    // Strictly no forbidden marketing/booking sections or legacy dark-rigged GLB
-    expect(container.innerHTML).not.toMatch(/samatva_yogini\.glb/i);
-    expect(screen.queryByText(/pricing/i)).toBeNull();
-    expect(screen.queryByText(/membership/i)).toBeNull();
-    expect(screen.queryByText(/blog/i)).toBeNull();
-    expect(screen.queryByText(/testimonial/i)).toBeNull();
-    expect(screen.queryByText(/book a session/i)).toBeNull();
+    // Required studio sections exist with honest placeholders and zero fabricated testimonials/3D GLB
+    expect(screen.getByRole('heading', { name: /Plain-language yoga guidance/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Class Schedule$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Fees & Plans$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^About the Author$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Frequently Asked Questions$/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Get in Touch$/i })).toBeInTheDocument();
+    expect(container.innerHTML).not.toMatch(/yogini\.glb|samatva_yogini\.glb/i);
+    expect(container.innerHTML).not.toMatch(/testimonial/i);
   });
 
-  it('synchronizes ONLY the active step forward and backward and hides duplicate category/difficulty label', async () => {
+  it('synchronizes active step forward/backward immediately with Why, What to do, Breathing, and Alignment', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <MotionProvider initialPaused={false}>
@@ -283,28 +388,117 @@ describe('Samatva Yoga Phase 2 Transparent Asana Library Homepage', () => {
 
     const stepPanel = screen.getByTestId('active-step-vrksasana');
     expect(stepPanel).toHaveAttribute('data-step-number', '1');
-    expect(stepPanel).toHaveTextContent('Root Through Standing Foot');
-    // Step 2 full guidance should NOT be dumped simultaneously
+    expect(stepPanel).toHaveTextContent('Why');
+    expect(stepPanel).toHaveTextContent('What to do:');
+    expect(stepPanel).toHaveTextContent('Breathing:');
+    expect(stepPanel).toHaveTextContent('Alignment:');
     expect(stepPanel).not.toHaveTextContent('Rest sole against calf');
 
-    // Scroll forward -> Step 2 (wait for AnimatePresence mode="wait" exit)
     act(() => {
       playerCallbacks.get('vrksasana')?.(makeActiveState(MOCK_LIBRARY.asanas[0], 1));
     });
-    await waitFor(() => {
-      expect(screen.getByTestId('active-step-vrksasana')).toHaveAttribute('data-step-number', '2');
-    });
-    expect(screen.getByTestId('active-step-vrksasana')).toHaveTextContent(
-      'Rest sole against calf'
-    );
+    expect(screen.getByTestId('active-step-vrksasana')).toHaveAttribute('data-step-number', '2');
+    expect(screen.getByTestId('active-step-vrksasana')).toHaveTextContent('Rest sole against calf');
 
-    // Scroll backward -> Step 1
     act(() => {
       playerCallbacks.get('vrksasana')?.(makeActiveState(MOCK_LIBRARY.asanas[0], 0));
     });
-    await waitFor(() => {
-      expect(screen.getByTestId('active-step-vrksasana')).toHaveAttribute('data-step-number', '1');
+    expect(screen.getByTestId('active-step-vrksasana')).toHaveAttribute('data-step-number', '1');
+  });
+
+  it('supports clicking steps and keyboard arrow navigation synced with sparse pose photos', () => {
+    mockLibraryHook = {
+      library: SPARSE_LIBRARY,
+      loading: false,
+      error: null,
+      reload: vi.fn(),
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <MotionProvider initialPaused={false}>
+          <AppRoutes />
+        </MotionProvider>
+      </MemoryRouter>
+    );
+
+    const section = screen.getByTestId('asana-section-natarajasana');
+    const step1Btn = within(section).getByRole('button', { name: /Step 01/i });
+    const step3Btn = within(section).getByRole('button', { name: /Step 03/i });
+
+    expect(step1Btn).toHaveAttribute('aria-current', 'step');
+    expect(within(section).getByTestId('active-step-natarajasana')).toHaveAttribute(
+      'data-step-number',
+      '1'
+    );
+
+    // Click Step 03 -> updates photo, text, locks cycle, shows Resume step sequence
+    fireEvent.click(step3Btn);
+    expect(step3Btn).toHaveAttribute('aria-current', 'step');
+    expect(within(section).getByTestId('active-step-natarajasana')).toHaveAttribute(
+      'data-step-number',
+      '3'
+    );
+    expect(section.querySelector('img[src*="frame_0003.webp"]')).toBeInTheDocument();
+    expect(within(section).getByRole('button', { name: /Resume step sequence/i })).toBeInTheDocument();
+
+    // ArrowRight -> Step 04
+    fireEvent.keyDown(step3Btn, { key: 'ArrowRight' });
+    const step4Btn = within(section).getByRole('button', { name: /Step 04/i });
+    expect(step4Btn).toHaveAttribute('aria-current', 'step');
+    expect(section.querySelector('img[src*="frame_0004.webp"]')).toBeInTheDocument();
+    expect(within(section).getByTestId('active-step-natarajasana')).toHaveAttribute(
+      'data-step-number',
+      '4'
+    );
+
+    // ArrowLeft -> back to Step 03
+    fireEvent.keyDown(step4Btn, { key: 'ArrowLeft' });
+    expect(step3Btn).toHaveAttribute('aria-current', 'step');
+    expect(section.querySelector('img[src*="frame_0003.webp"]')).toBeInTheDocument();
+
+    // Resume cycle hides the button
+    fireEvent.click(within(section).getByRole('button', { name: /Resume step sequence/i }));
+    expect(within(section).queryByRole('button', { name: /Resume step sequence/i })).toBeNull();
+  });
+
+  it('filters class schedule, switches monthly/annual pricing placeholders, and expands FAQs', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <MotionProvider initialPaused={false}>
+          <AppRoutes />
+        </MotionProvider>
+      </MemoryRouter>
+    );
+
+    // Schedule filtering
+    const schedule = document.getElementById('schedule')!;
+    expect(within(schedule).getByText('04:00 – 05:00 AM IST')).toBeInTheDocument();
+    fireEvent.click(within(schedule).getByRole('button', { name: 'Personal' }));
+    expect(within(schedule).queryByText('04:00 – 05:00 AM IST')).toBeNull();
+    expect(within(schedule).getByText('By appointment')).toBeInTheDocument();
+    fireEvent.click(within(schedule).getByRole('button', { name: 'All sessions' }));
+    expect(within(schedule).getByText('04:00 – 05:00 AM IST')).toBeInTheDocument();
+
+    // Pricing monthly/annual toggle
+    const pricing = document.getElementById('pricing')!;
+    expect(within(pricing).getByTestId('price-personal-yoga')).toHaveTextContent(
+      /Monthly price placeholder/i
+    );
+    fireEvent.click(within(pricing).getByRole('button', { name: /^annual$/i }));
+    expect(within(pricing).getByTestId('price-personal-yoga')).toHaveTextContent(
+      /Annual price placeholder/i
+    );
+
+    // FAQ accordion
+    const faq = document.getElementById('faq')!;
+    const secondFaq = within(faq).getByRole('button', {
+      name: /How do I step through the pose photographs/i,
     });
+    expect(secondFaq).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(secondFaq);
+    expect(secondFaq).toHaveAttribute('aria-expanded', 'true');
+    expect(within(faq).getByText(/Left, Right, Up, and Down arrow keys/i)).toBeInTheDocument();
   });
 
   it('hides duplicate difficulty word when matching category label (e.g. Advanced)', () => {
@@ -359,7 +553,7 @@ describe('Samatva Yoga Phase 2 Transparent Asana Library Homepage', () => {
     expect(screen.getByText(/Avoid pressing foot directly into the knee joint/i)).toBeInTheDocument();
   });
 
-  it('renders only populated categories and filters asanas cleanly', async () => {
+  it('renders only populated categories and filters asanas cleanly', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <MotionProvider initialPaused={false}>
@@ -369,25 +563,20 @@ describe('Samatva Yoga Phase 2 Transparent Asana Library Homepage', () => {
     );
 
     const filterBar = document.getElementById('asana-categories')!;
-    // Relaxation has 0 verified videos -> must not appear
     expect(within(filterBar).queryByRole('button', { name: /relaxation/i })).toBeNull();
     expect(within(filterBar).getByRole('button', { name: /balancing/i })).toBeInTheDocument();
     expect(within(filterBar).getByRole('button', { name: /standing/i })).toBeInTheDocument();
 
     fireEvent.click(within(filterBar).getByRole('button', { name: /standing/i }));
-    await waitFor(() => {
-      expect(screen.queryByTestId('asana-section-vrksasana')).toBeNull();
-    });
+    expect(screen.queryByTestId('asana-section-vrksasana')).toBeNull();
     expect(screen.getByTestId('asana-section-tadasana')).toBeInTheDocument();
 
     fireEvent.click(within(filterBar).getByRole('button', { name: /all poses/i }));
-    await waitFor(() => {
-      expect(screen.getByTestId('asana-section-vrksasana')).toBeInTheDocument();
-    });
+    expect(screen.getByTestId('asana-section-vrksasana')).toBeInTheDocument();
     expect(screen.getByTestId('asana-section-tadasana')).toBeInTheDocument();
   });
 
-  it('wires Pause/Resume motion toggle cleanly to TransparentYogaPlayer and redirects unknown routes', () => {
+  it('wires Pause/Resume motion toggle cleanly and redirects unknown routes', () => {
     render(
       <MemoryRouter initialEntries={['/schedule-pricing']}>
         <MotionProvider initialPaused={false}>
@@ -431,14 +620,12 @@ describe('Samatva Yoga Phase 2 Transparent Asana Library Homepage', () => {
         </MemoryRouter>
       );
 
-      // Starts paused under OS prefers-reduced-motion: reduce, locked on hold step 2
       expect(screen.getByTestId('mock-player-vrksasana')).toHaveAttribute(
         'data-reduced-motion',
         'true'
       );
       expect(screen.getByTestId('active-step-vrksasana')).toHaveAttribute('data-step-number', '2');
 
-      // Explicit Resume click unlocks motion & expands scroll runway even while OS prefers-reduced-motion stays true
       fireEvent.click(screen.getByRole('button', { name: /resume motion/i }));
       expect(screen.getByTestId('mock-player-vrksasana')).toHaveAttribute(
         'data-reduced-motion',
@@ -469,7 +656,6 @@ describe('Samatva Yoga Phase 2 Transparent Asana Library Homepage', () => {
       </MemoryRouter>
     );
 
-    // Vrksasana step 2 is `phase: 'hold'` — stays locked even if scroll emits step 3 (`return`)
     expect(screen.getByTestId('active-step-vrksasana')).toHaveAttribute('data-step-number', '2');
     act(() => {
       playerCallbacks.get('vrksasana')?.(makeActiveState(MOCK_LIBRARY.asanas[0], 2));

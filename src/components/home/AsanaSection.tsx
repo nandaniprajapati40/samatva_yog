@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Play } from 'lucide-react';
 import {
   TransparentYogaPlayer,
   computeAsanaScrollVh,
@@ -8,8 +9,10 @@ import {
 import type {
   ActiveAsanaState,
   AsanaEntry,
+  AsanaInstructionStep,
 } from '../../types/asanaLibrary';
 import { AsanaInstructionPanel } from './AsanaInstructionPanel';
+import { AsanaStepIndicator } from './AsanaStepIndicator';
 
 export interface AsanaSectionProps {
   asana: AsanaEntry;
@@ -23,7 +26,6 @@ export interface AsanaSectionProps {
   onHeroPosterReady?: () => void;
 }
 
-const SECTION_EASE = [0.22, 1, 0.36, 1] as const;
 const STEP_DURATION_MS = 1400;
 
 function resolvePeakStepIndex(asana: AsanaEntry): number {
@@ -33,9 +35,13 @@ function resolvePeakStepIndex(asana: AsanaEntry): number {
 }
 
 /**
- * Reusable pinned/sticky editorial section for real-photo asana sequences
- * in `library.json`. Combines all steps into a single looping video-like
- * sequence while keeping every step intact and synchronized.
+ * Two-column pose guidance section (photo beside text, step list, Benefits & precautions).
+ * - Preserves the existing sparse 4-step animation style (`1400ms` auto-loop with `0.42s`
+ *   sync crossfade + gentle `2.8s` breathing wrapper) when motion is active.
+ * - Adds click-to-select-step and keyboard arrow-key navigation (pausing auto-advance
+ *   on manual selection so the selected photo and text stay locked together).
+ * - Respects Pause / `prefers-reduced-motion` while still allowing manual step inspection.
+ * - Dense scroll-scrubbed poses (`frameCount > 12`) keep the existing TransparentYogaPlayer runway.
  */
 export function AsanaSection({
   asana,
@@ -50,27 +56,35 @@ export function AsanaSection({
 
   const isReduced = isMotionPaused;
   const peakStepIndex = resolvePeakStepIndex(asana);
-  const initialIndex = isReduced ? peakStepIndex : 0;
   const totalSteps = Math.max(1, asana.steps.length);
+  const isSparse = asana.media.frameCount <= 12;
 
-  const [activeStepIndex, setActiveStepIndex] = useState(initialIndex);
+  const [activeStepIndex, setActiveStepIndex] = useState(() =>
+    isReduced ? peakStepIndex : 0
+  );
   const [scrollDirection, setScrollDirection] = useState<1 | -1 | 0>(1);
   const [isInView, setIsInView] = useState(isFirst);
+  const [isStepLocked, setIsStepLocked] = useState(false);
+
   const loopClockRef = useRef<number | null>(null);
   const loopElapsedRef = useRef(0);
+  const wasReducedRef = useRef(isReduced);
 
-  const isSparse = asana.media.frameCount <= 12;
   const isVideoMode =
-    !isReduced && isInView && isSparse && asana.steps.length > 1;
+    !isReduced && !isStepLocked && isInView && isSparse && asana.steps.length > 1;
 
+  // When toggling Pause / reduced-motion, move to peak hold frame only on transition into paused mode
+  // (so manual step selection while already paused stays locked on the user's chosen step).
   useEffect(() => {
-    if (isReduced) {
+    if (isReduced && !wasReducedRef.current) {
       setActiveStepIndex(peakStepIndex);
+      setIsStepLocked(false);
     }
+    wasReducedRef.current = isReduced;
   }, [isReduced, peakStepIndex]);
 
   const defaultVhPerUnit = isSparse ? 150 : 175;
-  const travelVh = isReduced ? 0 : computeAsanaScrollVh(asana, defaultVhPerUnit);
+  const travelVh = isReduced || isSparse ? 0 : computeAsanaScrollVh(asana, defaultVhPerUnit);
   const activeStep = asana.steps[activeStepIndex] ?? asana.steps[0] ?? null;
 
   useEffect(() => {
@@ -86,13 +100,13 @@ export function AsanaSection({
           }
         }
       },
-      { rootMargin: '-25% 0px -25% 0px', threshold: 0 }
+      { rootMargin: '-12% 0px -12% 0px', threshold: 0 }
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, [asanaIndex, onBecomeActive]);
 
-  // Combined 4-step continuous video-like loop synced with the active step indicator.
+  // Existing 4-step looping sequence synced directly with the active step indicator & text.
   useEffect(() => {
     if (!isVideoMode) {
       loopClockRef.current = null;
@@ -130,7 +144,7 @@ export function AsanaSection({
       if (state.isInViewport && state.progress > 0.02 && state.progress < 0.98) {
         onBecomeActive?.(asanaIndex);
       }
-      if (isReduced) return;
+      if (isReduced || isStepLocked) return;
 
       if (state.scrollDirection !== 0) {
         setScrollDirection((prev) =>
@@ -143,14 +157,26 @@ export function AsanaSection({
       loopElapsedRef.current = nextIdx * STEP_DURATION_MS;
       loopClockRef.current = null;
     },
-    [asanaIndex, isReduced, onBecomeActive]
+    [asanaIndex, isReduced, isStepLocked, onBecomeActive]
   );
 
-  const auraShiftY = 58 + (activeStepIndex % 2 === 0 ? -3 : 3);
-  const controlledVideoProgress =
-    isVideoMode && totalSteps > 1 ? activeStepIndex / (totalSteps - 1) : undefined;
+  const handleSelectStep = useCallback(
+    (_step: AsanaInstructionStep, index: number) => {
+      setIsStepLocked(true);
+      setActiveStepIndex(index);
+      loopElapsedRef.current = index * STEP_DURATION_MS;
+      loopClockRef.current = null;
+    },
+    []
+  );
 
-  // Preload sparse frame URLs so looping video transitions are instant with zero blink.
+  const handleResumeCycle = useCallback(() => {
+    setIsStepLocked(false);
+    loopElapsedRef.current = activeStepIndex * STEP_DURATION_MS;
+    loopClockRef.current = null;
+  }, [activeStepIndex]);
+
+  // Preload sparse frame URLs so transitions are crisp with zero blink or layout jump.
   const sparseFrameUrls = useMemo(() => {
     if (!isSparse || asana.media.frameCount <= 0) return [];
     const urls: string[] = [];
@@ -169,58 +195,69 @@ export function AsanaSection({
     }
   }, [sparseFrameUrls]);
 
+  const safeStepIdx = Math.min(Math.max(0, activeStepIndex), Math.max(0, sparseFrameUrls.length - 1));
   const activeFrameUrl =
-    sparseFrameUrls.length > 0
-      ? sparseFrameUrls[Math.min(activeStepIndex, sparseFrameUrls.length - 1)]
-      : asana.media.poster;
+    sparseFrameUrls.length > 0 ? sparseFrameUrls[safeStepIdx] : asana.media.poster;
 
-  return (
-    <section
-      ref={sectionRef}
-      id={`asana-${asana.id}`}
-      data-testid={`asana-section-${asana.id}`}
-      aria-label={`${asana.sanskritName} — ${asana.englishName}`}
-      className="relative w-full border-t border-samatva-linen/70 bg-samatva-bg"
-      style={
-        travelVh > 0
-          ? { height: `calc(${travelVh}vh + 100svh)` }
-          : { minHeight: '100svh' }
-      }
-    >
-      <div className="sticky top-0 flex h-[100svh] w-full flex-col overflow-hidden bg-samatva-bg">
-        <motion.div
-          initial={isReduced ? false : { opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: isReduced ? 0 : 0.75, ease: SECTION_EASE }}
-          className="mx-auto flex h-full w-full max-w-[1440px] flex-col pt-14 sm:pt-16 lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-center lg:gap-10 lg:px-12 lg:pb-8 lg:pr-24 lg:pt-20 xl:gap-14 xl:px-16 xl:pr-28"
-        >
-          {/* Real transparent cutout pose sequence — smooth scroll step transitions */}
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-3 pt-2 lg:h-[82svh] lg:flex-none lg:px-0 lg:pt-0">
+  const stepIndicator =
+    asana.steps.length > 1 ? (
+      <div className="space-y-2">
+        <AsanaStepIndicator
+          steps={asana.steps}
+          activeStepIndex={activeStepIndex}
+          isMotionPaused={isReduced}
+          onSelectStep={handleSelectStep}
+        />
+        {!isReduced && isStepLocked && isSparse && (
+          <button
+            type="button"
+            onClick={handleResumeCycle}
+            className="inline-flex min-h-[44px] items-center gap-2 text-xs font-medium text-samatva-burgundy underline decoration-samatva-gold underline-offset-4 transition-colors hover:text-samatva-burgundy-deep"
+          >
+            <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+            <span>Resume step sequence</span>
+          </button>
+        )}
+      </div>
+    ) : undefined;
+
+  // Sparse 4-step poses: calm two-column editorial flow with fixed aspect/height stage
+  // so photos never jump, text is never clipped at 360px, and the existing pose animation stays intact.
+  if (isSparse) {
+    return (
+      <section
+        ref={sectionRef}
+        id={`asana-${asana.id}`}
+        data-testid={`asana-section-${asana.id}`}
+        aria-label={`${asana.sanskritName} — ${asana.englishName}`}
+        className="relative w-full scroll-mt-20 border-t border-samatva-linen bg-samatva-bg"
+      >
+        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-start gap-8 px-5 py-14 sm:px-8 sm:py-16 lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)] lg:items-center lg:gap-12 lg:px-12 lg:py-24 lg:pr-20 xl:gap-16 xl:px-16 xl:pr-24">
+          {/* Real transparent cutout pose stage — fixed container dimensions prevent layout jump */}
+          <div className="relative flex w-full items-center justify-center">
             <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 transition-all duration-700 ease-out"
-              style={{
-                background: `radial-gradient(ellipse at 50% ${auraShiftY}%, rgba(245,239,228,0.84) 0%, rgba(252,249,244,0) 70%)`,
-              }}
-            />
-            <div className="relative z-10 h-full w-full">
-              {isSparse && !isReduced && sparseFrameUrls.length > 1 ? (
+              className="relative h-[340px] w-full max-w-[540px] sm:h-[440px] lg:h-[560px]"
+            >
+              {!isReduced && !isStepLocked && sparseFrameUrls.length > 1 ? (
                 <motion.div
                   className="relative flex h-full w-full items-center justify-center overflow-hidden"
-                  animate={{
-                    y: [0, -5, 0],
-                    scale: [1, 1.016, 1],
-                  }}
+                  animate={
+                    isInView
+                      ? {
+                          y: [0, -5, 0],
+                          scale: [1, 1.016, 1],
+                        }
+                      : { y: 0, scale: 1 }
+                  }
                   transition={{
                     duration: 2.8,
-                    repeat: Infinity,
+                    repeat: isInView ? Infinity : 0,
                     ease: 'easeInOut',
                   }}
                 >
                   <AnimatePresence mode="sync" initial={false}>
                     <motion.img
-                      key={`${asana.id}-${activeStepIndex}`}
+                      key={`${asana.id}-${safeStepIdx}`}
                       src={activeFrameUrl}
                       alt={`${asana.sanskritName} — ${activeStep?.title ?? asana.englishName}`}
                       initial={{ opacity: 0, scale: 0.992, y: 6 }}
@@ -234,26 +271,19 @@ export function AsanaSection({
                   </AnimatePresence>
                 </motion.div>
               ) : (
-                <TransparentYogaPlayer
-                  asana={asana}
-                  progress={controlledVideoProgress}
-                  triggerRef={sectionRef}
-                  eager={isFirst}
-                  lazyRootMargin="90% 0px"
-                  scrub={0.1}
-                  objectFit="contain"
-                  reducedMotion={isReduced}
-                  onStateChange={handleStateChange}
-                  onReady={isFirst ? onHeroPosterReady : undefined}
-                  className="h-full w-full"
-                  stageClassName="h-full w-full"
+                <img
+                  src={activeFrameUrl}
+                  alt={`${asana.sanskritName} — ${activeStep?.title ?? asana.englishName}`}
+                  draggable={false}
+                  onLoad={isFirst ? onHeroPosterReady : undefined}
+                  className="pointer-events-none h-full w-full select-none object-contain"
                 />
               )}
             </div>
           </div>
 
-          {/* Single responsive DOM instance: steps-first on mobile, panel-first on desktop */}
-          <div className="relative z-20 flex shrink-0 flex-col border-t border-samatva-linen/80 bg-samatva-bg/96 px-5 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-3 sm:px-8 sm:pt-4 lg:max-w-[27rem] lg:border-t-0 lg:bg-transparent lg:p-0">
+          {/* Text column: pose heading, interactive step list, active guidance, Benefits & precautions */}
+          <div className="w-full max-w-[32rem] justify-self-center lg:justify-self-start">
             <AsanaInstructionPanel
               asana={asana}
               categoryLabel={categoryLabel}
@@ -262,10 +292,59 @@ export function AsanaSection({
               totalSteps={asana.steps.length}
               scrollDirection={scrollDirection}
               isMotionPaused={isReduced}
-              className="order-2 lg:order-1"
+              stepIndicatorSlot={stepIndicator}
             />
           </div>
-        </motion.div>
+        </div>
+      </section>
+    );
+  }
+
+  // Dense sequence (>12 frames): preserve existing sticky scroll-scrub runway.
+  return (
+    <section
+      ref={sectionRef}
+      id={`asana-${asana.id}`}
+      data-testid={`asana-section-${asana.id}`}
+      aria-label={`${asana.sanskritName} — ${asana.englishName}`}
+      className="relative w-full border-t border-samatva-linen bg-samatva-bg"
+      style={
+        travelVh > 0
+          ? { height: `calc(${travelVh}vh + 100svh)` }
+          : { minHeight: '100svh' }
+      }
+    >
+      <div className="sticky top-0 flex h-[100svh] w-full flex-col overflow-hidden bg-samatva-bg">
+        <div className="mx-auto flex h-full w-full max-w-[1440px] flex-col pt-16 lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-center lg:gap-10 lg:px-12 lg:pb-8 lg:pr-20 lg:pt-20 xl:gap-14 xl:px-16 xl:pr-24">
+          <div className="relative flex min-h-0 flex-1 items-center justify-center px-3 pt-2 lg:h-[80svh] lg:flex-none lg:px-0 lg:pt-0">
+            <TransparentYogaPlayer
+              asana={asana}
+              triggerRef={sectionRef}
+              eager={isFirst}
+              lazyRootMargin="90% 0px"
+              scrub={0.1}
+              objectFit="contain"
+              reducedMotion={isReduced}
+              onStateChange={handleStateChange}
+              onReady={isFirst ? onHeroPosterReady : undefined}
+              className="h-full w-full"
+              stageClassName="h-full w-full"
+            />
+          </div>
+
+          <div className="relative z-20 flex shrink-0 flex-col border-t border-samatva-linen bg-samatva-bg px-5 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-4 sm:px-8 lg:max-w-[30rem] lg:border-t-0 lg:p-0">
+            <AsanaInstructionPanel
+              asana={asana}
+              categoryLabel={categoryLabel}
+              activeStep={activeStep}
+              activeStepIndex={activeStepIndex}
+              totalSteps={asana.steps.length}
+              scrollDirection={scrollDirection}
+              isMotionPaused={isReduced}
+              stepIndicatorSlot={stepIndicator}
+            />
+          </div>
+        </div>
       </div>
     </section>
   );

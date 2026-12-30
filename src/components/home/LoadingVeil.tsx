@@ -6,8 +6,7 @@ export interface LoadingVeilProps {
 }
 
 /**
- * Editorial warm-ivory loading veil fading out cleanly once the hero poster
- * and initial sequence frames are ready. Never renders a dark flash or spinner.
+ * Plain white loading veil fading out once the hero photo is ready.
  */
 export function LoadingVeil({ progress, ready }: LoadingVeilProps) {
   const pct = Math.max(0, Math.min(100, Math.round(progress)));
@@ -18,13 +17,13 @@ export function LoadingVeil({ progress, ready }: LoadingVeilProps) {
       aria-busy={!ready}
       aria-live="polite"
       aria-hidden={ready}
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-samatva-bg px-6 transition-opacity duration-700 ease-out ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-samatva-bg px-6 transition-opacity duration-500 ease-out ${
         ready ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
     >
       <div className="flex flex-col items-center">
         <div className="samatva-veil-breath">
-          <LogoMedallion size="md" alt="" />
+          <LogoMedallion variant="mark" size="md" alt="" />
         </div>
 
         <p className="mt-6 font-serif text-2xl font-medium tracking-[0.015em] text-samatva-ink">
@@ -33,11 +32,11 @@ export function LoadingVeil({ progress, ready }: LoadingVeilProps) {
 
         <div
           role="progressbar"
-          aria-label="Preparing yoga sequence"
+          aria-label="Preparing yoga guide"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={pct}
-          className="mt-6 h-[1.5px] w-40 overflow-hidden bg-samatva-linen"
+          className="mt-5 h-[1.5px] w-40 overflow-hidden bg-samatva-linen"
         >
           <div
             className="h-full origin-left bg-samatva-burgundy transition-transform duration-300 ease-out"

@@ -9,3 +9,4 @@ export { AsanaStepIndicator } from './AsanaStepIndicator';
 export { AsanaProgressIndicator } from './AsanaProgressIndicator';
 export { ClosingQuiet } from './ClosingQuiet';
 export { LoadingVeil } from './LoadingVeil';
+export { StudioSections } from './StudioSections';

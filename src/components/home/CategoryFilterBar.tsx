@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import type { AsanaCategory, AsanaCategoryId } from '../../types/asanaLibrary';
 
 export interface CategoryFilterBarProps {
@@ -11,16 +10,14 @@ export interface CategoryFilterBarProps {
 }
 
 /**
- * Quiet, minimal category filter bar displaying ONLY verified categories that
- * contain real footage in library.json (plus "All"), with smooth layoutId
- * active pill glide.
+ * Clean, high-contrast category filter bar displaying only categories with
+ * verified poses in library.json (plus "All poses"). Touch-friendly 44px targets.
  */
 export function CategoryFilterBar({
   categories,
   activeCategory,
   countsByCategory,
   totalCount,
-  isMotionPaused = false,
   onSelectCategory,
 }: CategoryFilterBarProps) {
   const populatedCategories = categories.filter((c) => (countsByCategory[c.id] ?? 0) > 0);
@@ -38,9 +35,9 @@ export function CategoryFilterBar({
   return (
     <div
       id="asana-categories"
-      className="relative z-20 w-full border-y border-samatva-linen/80 bg-samatva-bg/95"
+      className="relative z-20 w-full scroll-mt-20 border-y border-samatva-linen bg-samatva-surface"
     >
-      <div className="mx-auto flex max-w-[1440px] items-center justify-start gap-2 overflow-x-auto px-5 py-3.5 sm:justify-center sm:gap-2.5 sm:px-8 lg:px-12">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-2 px-4 py-4 sm:gap-3 sm:px-8 lg:px-12">
         {items.map((item) => {
           const isSelected = activeCategory === item.id;
           return (
@@ -49,26 +46,20 @@ export function CategoryFilterBar({
               type="button"
               onClick={() => onSelectCategory(item.id)}
               aria-pressed={isSelected}
-              className={`relative inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-medium tracking-[0.03em] transition-colors ${
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-5 text-sm font-medium transition-colors ${
                 isSelected
-                  ? 'text-samatva-bg'
-                  : 'border border-samatva-linen text-samatva-muted hover:border-samatva-burgundy/40 hover:text-samatva-ink'
+                  ? 'border-samatva-burgundy bg-samatva-burgundy text-white'
+                  : 'border-samatva-linen bg-samatva-bg text-samatva-ink hover:border-samatva-burgundy hover:text-samatva-burgundy'
               }`}
             >
-              {isSelected && (
-                <motion.span
-                  layoutId="active-category-pill"
-                  transition={
-                    isMotionPaused
-                      ? { duration: 0 }
-                      : { type: 'spring', stiffness: 420, damping: 34 }
-                  }
-                  className="absolute inset-0 rounded-full bg-samatva-burgundy"
-                  aria-hidden="true"
-                />
-              )}
-              <span className="relative z-10">{item.label}</span>
-              <span className="relative z-10 tabular-nums opacity-75">{item.count}</span>
+              <span>{item.label}</span>
+              <span
+                className={`tabular-nums text-xs ${
+                  isSelected ? 'text-white/85' : 'text-samatva-muted'
+                }`}
+              >
+                {item.count}
+              </span>
             </button>
           );
         })}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { MotionConfig } from 'framer-motion';
 import {
   AsanaProgressIndicator,
   AsanaSection,
@@ -9,6 +9,7 @@ import {
   HomeHeader,
   LoadingVeil,
   LogoMedallion,
+  StudioSections,
 } from '../components/home';
 import {
   AsanaFrameCacheProvider,
@@ -50,13 +51,12 @@ function HomeExperience() {
   const [hasInteracted, setHasInteracted] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [inHero, setInHero] = useState(true);
-  const [inClosing, setInClosing] = useState(false);
+  const [inLibrary, setInLibrary] = useState(false);
   const [heroReady, setHeroReady] = useState(false);
   const [activeCategory, setActiveCategory] = useState<AsanaCategoryId | 'all'>('all');
   const [activeAsanaIndex, setActiveAsanaIndex] = useState(0);
 
-  const closingRef = useRef<HTMLDivElement | null>(null);
-  // MotionContext seeds isMotionPaused from OS prefers-reduced-motion while allowing manual Resume override
+  const libraryRef = useRef<HTMLDivElement | null>(null);
   const isMotionOff = isMotionPaused;
 
   const paletteStyle = useMemo(() => buildPaletteStyle(library), [library]);
@@ -100,7 +100,7 @@ function HomeExperience() {
       );
       setScrollProgress(Math.max(0, Math.min(1, y / maxScroll)));
       setIsScrolled(y > HEADER_SCROLL_THRESHOLD_PX);
-      setInHero(y < window.innerHeight * 0.55);
+      setInHero(y < window.innerHeight * 0.5);
       if (y > HEADER_SCROLL_THRESHOLD_PX) {
         setHasInteracted(true);
       }
@@ -116,17 +116,17 @@ function HomeExperience() {
   }, [visibleAsanas.length, isMotionPaused]);
 
   useEffect(() => {
-    const el = closingRef.current;
+    const el = libraryRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       (entries) => {
-        setInClosing(entries.some((entry) => entry.isIntersecting));
+        setInLibrary(entries.some((entry) => entry.isIntersecting));
       },
-      { threshold: 0.25 }
+      { threshold: 0.05 }
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [visibleAsanas.length]);
 
   useEffect(() => {
     const id = window.requestAnimationFrame(() => refresh());
@@ -153,6 +153,12 @@ function HomeExperience() {
 
   const handleBeginScroll = useCallback(() => {
     setHasInteracted(true);
+    const target = document.getElementById('asana-categories');
+    if (target) {
+      const y = target.getBoundingClientRect().top + window.scrollY - 64;
+      scrollTo(Math.max(0, y), { immediate: isMotionOff });
+      return;
+    }
     const firstAsana = visibleAsanas[0];
     if (firstAsana) {
       scrollToAsana(firstAsana.id, { progress: 0, immediate: isMotionOff });
@@ -166,20 +172,15 @@ function HomeExperience() {
       setActiveCategory(categoryId);
       setActiveAsanaIndex(0);
       setHasInteracted(true);
-      const target = document.getElementById('asana-categories');
-      if (target) {
-        const y = target.getBoundingClientRect().top + window.scrollY - 64;
-        scrollTo(Math.max(0, y), { immediate: isMotionOff });
-      }
     },
-    [scrollTo, isMotionOff]
+    []
   );
 
   const handleJumpToAsana = useCallback(
     (asana: AsanaEntry, index: number) => {
       setHasInteracted(true);
       setActiveAsanaIndex(index);
-      scrollToAsana(asana.id, { progress: 0.04, immediate: isMotionOff });
+      scrollToAsana(asana.id, { progress: 0, immediate: isMotionOff });
     },
     [scrollToAsana, isMotionOff]
   );
@@ -196,17 +197,17 @@ function HomeExperience() {
     : undefined;
 
   const effectiveReady = heroReady || Boolean(error);
-  const showProgressRail = !inHero && !inClosing && visibleAsanas.length > 1;
-  const showHeaderLabel = !inHero && !inClosing && Boolean(activeAsana);
+  const showProgressRail = !inHero && inLibrary && visibleAsanas.length > 1;
+  const showHeaderLabel = !inHero && inLibrary && Boolean(activeAsana);
 
   return (
     <MotionConfig reducedMotion={isMotionPaused ? 'always' : 'never'}>
       <div
         style={paletteStyle}
-        className="min-h-screen w-full bg-samatva-bg text-samatva-ink"
+        className="min-h-screen w-full overflow-x-clip bg-samatva-bg text-samatva-ink"
       >
-        <a href="#closing" className="skip-link">
-          Skip to closing
+        <a href="#asana-categories" className="skip-link">
+          Skip to poses
         </a>
 
         <HomeHeader
@@ -222,7 +223,7 @@ function HomeExperience() {
         <main id="practice-stage" className="relative w-full">
           {error && !library ? (
             <section className="flex min-h-[100svh] flex-col items-center justify-center bg-samatva-bg px-6 text-center">
-              <LogoMedallion size="md" alt="Samatva Yoga emblem" />
+              <LogoMedallion variant="mark" size="md" alt="Samatva Yoga emblem" />
               <h1 className="mt-6 font-serif text-4xl font-medium text-samatva-ink">
                 Samatva Yoga
               </h1>
@@ -233,7 +234,7 @@ function HomeExperience() {
               <button
                 type="button"
                 onClick={reload}
-                className="mt-8 inline-flex min-h-[44px] items-center rounded-full border border-samatva-burgundy/40 px-6 text-sm font-medium text-samatva-burgundy transition-colors hover:border-samatva-burgundy hover:bg-samatva-burgundy hover:text-samatva-bg"
+                className="mt-8 inline-flex min-h-[44px] items-center rounded-full border border-samatva-burgundy/40 px-6 text-sm font-medium text-samatva-burgundy transition-colors hover:border-samatva-burgundy hover:bg-samatva-burgundy hover:text-white"
               >
                 Try again
               </button>
@@ -259,32 +260,24 @@ function HomeExperience() {
                 />
               )}
 
-              <div id="asana-library" className="relative w-full">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeCategory}
-                    initial={isMotionOff ? false : { opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={isMotionOff ? undefined : { opacity: 0 }}
-                    transition={{ duration: isMotionOff ? 0 : 0.25 }}
-                  >
-                    {visibleAsanas.map((asana, index) => (
-                      <AsanaSection
-                        key={asana.id}
-                        asana={asana}
-                        categoryLabel={categoriesById[asana.category] ?? asana.category}
-                        asanaIndex={index}
-                        totalAsanas={visibleAsanas.length}
-                        isFirst={index === 0}
-                        isMotionPaused={isMotionPaused}
-                        prefersReducedMotion={isMotionPaused}
-                        onBecomeActive={handleBecomeActive}
-                        onHeroPosterReady={index === 0 ? handleHeroPosterReady : undefined}
-                      />
-                    ))}
-                  </motion.div>
-                </AnimatePresence>
+              <div ref={libraryRef} id="asana-library" className="relative w-full">
+                {visibleAsanas.map((asana, index) => (
+                  <AsanaSection
+                    key={asana.id}
+                    asana={asana}
+                    categoryLabel={categoriesById[asana.category] ?? asana.category}
+                    asanaIndex={index}
+                    totalAsanas={visibleAsanas.length}
+                    isFirst={index === 0}
+                    isMotionPaused={isMotionPaused}
+                    prefersReducedMotion={isMotionPaused}
+                    onBecomeActive={handleBecomeActive}
+                    onHeroPosterReady={index === 0 ? handleHeroPosterReady : undefined}
+                  />
+                ))}
               </div>
+
+              <StudioSections />
             </>
           )}
 
@@ -295,17 +288,15 @@ function HomeExperience() {
             onJumpToAsana={handleJumpToAsana}
           />
 
-          <div ref={closingRef}>
-            <ClosingQuiet
-              featuredImageSrc={closingPortrait?.src}
-              featuredMobileSrc={closingPortrait?.mobileSrc}
-              featuredImageAlt={closingPortrait?.alt}
-              featuredHasAlpha={library?.hero?.hasAlpha ?? true}
-              featuredAspectRatio={closingAspectRatio}
-              isMotionPaused={isMotionOff}
-              onReturnTop={handleReturnTop}
-            />
-          </div>
+          <ClosingQuiet
+            featuredImageSrc={closingPortrait?.src}
+            featuredMobileSrc={closingPortrait?.mobileSrc}
+            featuredImageAlt={closingPortrait?.alt}
+            featuredHasAlpha={library?.hero?.hasAlpha ?? true}
+            featuredAspectRatio={closingAspectRatio}
+            isMotionPaused={isMotionOff}
+            onReturnTop={handleReturnTop}
+          />
         </main>
 
         <LoadingVeil
