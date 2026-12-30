@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { ArrowDown } from "lucide-react";
 import type { AsanaHeroMetadata } from "../../types/asanaLibrary";
-import { LogoMedallion } from "./LogoMedallion";
 
 export interface HeroPosterProps {
   hero: AsanaHeroMetadata | null;

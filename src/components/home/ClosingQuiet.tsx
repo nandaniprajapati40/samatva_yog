@@ -1,5 +1,4 @@
 import { ArrowUp } from "lucide-react";
-import { LogoMedallion } from "./LogoMedallion";
 
 export interface ClosingQuietProps {
   featuredImageSrc?: string;
@@ -27,10 +26,6 @@ const FOOTER_LINKS = [
  */
 export function ClosingQuiet({
   featuredImageSrc,
-  featuredMobileSrc,
-  featuredImageAlt = "Samatva Yoga seated closing pose photograph",
-  featuredHasAlpha = true,
-  featuredAspectRatio = "0.8769",
   onReturnTop,
 }: ClosingQuietProps) {
   return (
