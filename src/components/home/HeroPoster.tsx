@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
-import { ArrowDown } from 'lucide-react';
-import type { AsanaHeroMetadata } from '../../types/asanaLibrary';
-import { LogoMedallion } from './LogoMedallion';
+import { useEffect } from "react";
+import { ArrowDown } from "lucide-react";
+import type { AsanaHeroMetadata } from "../../types/asanaLibrary";
+import { LogoMedallion } from "./LogoMedallion";
 
 export interface HeroPosterProps {
   hero: AsanaHeroMetadata | null;
@@ -36,32 +36,26 @@ export function HeroPoster({
       <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-10 px-5 pb-14 sm:px-8 sm:pb-16 lg:min-h-[calc(100svh-7rem)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-12 lg:px-12 lg:pb-20 xl:px-16">
         {/* Editorial intro block with the exact supplied logo */}
         <div className="order-2 flex w-full max-w-xl flex-col items-center text-center lg:order-1 lg:items-start lg:text-left">
-          <LogoMedallion
-            variant="full"
-            size="md"
-            alt="Samatva Yoga — समत्वं योग उच्यते"
-          />
-
           <p
             lang="sa"
             className="mt-6 text-sm font-medium tracking-[0.04em] text-samatva-burgundy sm:text-[0.95rem]"
           >
             समत्वं योग उच्यते
           </p>
+          <h2 className="mt-4 font-serif text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.08] tracking-[-0.015em] text-samatva-ink">
+            Equanimity is yoga.
+          </h2>
 
-          <div
-            aria-hidden="true"
-            className="mt-3 h-px w-14 bg-samatva-gold"
-          />
-
-          <h1 className="mt-4 font-serif text-[clamp(2.6rem,5.2vw,4.5rem)] font-medium leading-[1.02] tracking-[-0.02em] text-samatva-ink">
-            Samatva Yoga
-          </h1>
+          <p className="mt-3 max-w-[40ch] text-[0.95rem] leading-[1.65] text-samatva-muted">
+            Steady breath, unhurried movement, and practical awareness carried
+            beyond the mat.
+          </p>
 
           <p className="mt-4 max-w-[46ch] text-[0.95rem] leading-[1.7] text-samatva-muted sm:text-base">
-            A calm, clear guide to yoga practice — pairing real pose photographs with plain-language
-            guidance on why each step matters, what to do, how to breathe, and how to align, alongside
-            practical studio information.
+            A calm, clear guide to yoga practice — pairing real pose photographs
+            with plain-language guidance on why each step matters, what to do,
+            how to breathe, and how to align, alongside practical studio
+            information.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
